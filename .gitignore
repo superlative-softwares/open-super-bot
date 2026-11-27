@@ -59,3 +59,6 @@ keys
 /TASKS.md
 
 .openbot/
+
+# Notes and settings kept on one machine only, such as CLAUDE.local.md.
+*.local.*
