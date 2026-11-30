@@ -1,5 +1,19 @@
 # Repository guidance
 
+## This fork: open-super-bot
+
+This repository is **open-super-bot**, a fork of [nightly-labs/openbot](https://github.com/nightly-labs/openbot).
+
+- It is a **personal, noncommercial project**. The PolyForm Noncommercial 1.0.0 license permits this
+  use. Keep it noncommercial.
+- Its goal: a manager for Claude Code and Codex agents that work on the developer's own projects.
+  The plans of this fork are in [plans/fork/](plans/fork/README.md), in Portuguese. The upstream
+  index `plans/README.md` does not list them.
+- The code, the UI and the identifiers still use the name OpenBot. Do not rename them unless the
+  developer asks: the fork often merges `upstream/main`, and a rename makes each merge conflict.
+- Pull from `upstream` only (`git fetch upstream`, then `git merge upstream/main`). Do not push to
+  `upstream` or open pull requests there. Work goes to `origin` (`superlative-softwares/open-super-bot`).
+
 ## Communication
 
 Use ASD-STE100 Simplified Technical English for all text you write: questions, updates,
