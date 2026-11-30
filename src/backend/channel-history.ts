@@ -46,6 +46,8 @@ const ISOLATED_MEMORY_RULE =
 const SHARED_MEMORY_RULE = "This channel is no longer isolated: openbot.remember saves one of your own memories again.";
 const CHANNEL_FOLDERS_RULE =
   "channel.folders are folders that the user shares with all members of this channel. Every member can change files and run commands in them. Do the shared work of this channel there, keep your own notes in your working directory, and tell the other members which files you changed.";
+const CHANNEL_PROJECT_RULE =
+  "channel.project is the user's project directory and your working directory in this channel. Its own instruction files and skills apply to the work here. The other members work in the same directory: read a file again just before you change it, tell the other members which files you changed, and do not run git commands that change the branch, the index, or the history, such as checkout, switch, reset, stash, rebase, or commit, unless the person asks for it.";
 const NO_CHANNEL_FOLDERS_RULE =
   "This channel no longer shares folders. Do not change files in the folders that it shared before.";
 const EVERY_MEMBER_BROWSER_RULE = "Every member of this channel can use the browser again.";
@@ -553,6 +555,7 @@ export class ChannelHistory {
         members: channel.members,
         leadAgentId: channel.leadAgentId,
         ...(channel.folders?.length ? { folders: channel.folders } : {}),
+        ...(channel.project ? { project: channel.project.path } : {}),
         ...(channel.browser && channel.browser.kind !== "members" ? { browser: channel.browser } : {}),
         ...(channel.isolated ? { isolated: true } : {}),
       };
@@ -627,6 +630,7 @@ export class ChannelHistory {
               ...(!channel.isolated && wasIsolated ? [SHARED_MEMORY_RULE] : []),
               ...(channel.folders?.length && factsChanged ? [CHANNEL_FOLDERS_RULE] : []),
               ...(!channel.folders?.length && hadFolders ? [NO_CHANNEL_FOLDERS_RULE] : []),
+              ...(channel.project && factsChanged ? [CHANNEL_PROJECT_RULE] : []),
               ...(browserRule && factsChanged ? [browserRule] : []),
               ...(!browserRule && hadBrowserRule ? [EVERY_MEMBER_BROWSER_RULE] : []),
               ...(memoriesChanged

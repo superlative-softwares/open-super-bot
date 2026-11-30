@@ -40,6 +40,7 @@ export * from "./ipc-browser-secret";
 export * from "./ipc-cache-expiry-compaction";
 export * from "./ipc-channel-folders";
 export * from "./ipc-channel-memories";
+export * from "./ipc-channel-project";
 export * from "./ipc-channel-routines";
 export * from "./ipc-chat-channels";
 export * from "./ipc-chat-colors";

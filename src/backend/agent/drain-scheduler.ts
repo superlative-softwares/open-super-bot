@@ -62,6 +62,7 @@ import {
   providerLabel,
 } from "./thread-items";
 import type { ThreadLifecycle } from "./thread-lifecycle";
+import { threadWorkingDirectory } from "./thread-working-directory";
 import type { DeliveryStart } from "./turn-lifecycle";
 import { TurnSlots } from "./turn-slots";
 import type { UsageLimitGate } from "./usage-limit-gate";
@@ -1102,7 +1103,7 @@ export class DrainScheduler {
                 wakeAfterCommands: inOwnChat(providerThreadId),
                 ...this.#threads.writeAreasParam(agent, client),
                 input: inputForThread(providerThreadId),
-                cwd: agent.workspacePath,
+                cwd: threadWorkingDirectory(agent, providerThreadId),
                 runtimeWorkspaceRoots: workspaceWritableRoots(agent, this.#store.sharedRoot),
                 approvalPolicy: this.#threads.approvalPolicy(agent),
                 approvalsReviewer: "user",

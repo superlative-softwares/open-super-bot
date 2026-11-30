@@ -80,6 +80,7 @@ import { mcpFallbackRunsServer } from "./mcp-tools";
 import { isProviderTimeout } from "./provider-status";
 import { sessionSettingsIdentity } from "./session-settings";
 import { isArchivedThreadError, isMissingProviderSessionError, providerLabel } from "./thread-items";
+import { projectDirectoryOfThread } from "./thread-working-directory";
 import { toolCatalogNames, visibleDynamicTools } from "./tool-catalog";
 import {
   AGENT_INSTRUCTIONS_FILE_BYTES,
@@ -461,7 +462,7 @@ export class ThreadLifecycle {
         });
         return replacement;
       }
-      const turnContext = yield* this.#turnContextKey(currentAgent, client);
+      const turnContext = yield* this.#turnContextKey(currentAgent, client, publicThreadId);
       if (
         this.#conversation.loadedClientFor(session.externalSessionId) !== client ||
         this.#turnContextChanged(client, session.externalSessionId, turnContext)
@@ -656,13 +657,15 @@ export class ThreadLifecycle {
     const environment = this.#agentEnvironment();
     const section = this.#sectionTeammates(agent.id);
     const proxy = client.provider === "codex" ? yield* this.#proxyFingerprint(mcpServers) : null;
-    const instructionsFile = yield* this.#instructionsFile(agent, client);
+    const projectDirectory = projectDirectoryOfThread(publicThreadId);
+    const instructionsFile = yield* this.#instructionsFile(agent, client, projectDirectory);
     const config = yield* this.codexConfigEffect(agent, client, mcpServers, own, toolRuntimes, environment);
     const params: DynamicRecord = {
       ...config,
       model: agent.model,
       effort: agent.reasoningEffort,
-      cwd: agent.workspacePath,
+      cwd: projectDirectory ?? agent.workspacePath,
+      agentWorkspace: agent.workspacePath,
       runtimeWorkspaceRoots: workspaceWritableRoots(agent, this.#store.sharedRoot),
       approvalPolicy: this.approvalPolicy(agent),
       approvalsReviewer: "user",
@@ -682,6 +685,7 @@ export class ThreadLifecycle {
         mcpServers,
         instructionsFile,
         yield* this.#workspaceSkills(agent, client),
+        projectDirectory,
       ),
       serviceName: "openbot",
       dynamicTools: visibleDynamicTools(client.provider),
@@ -696,7 +700,7 @@ export class ThreadLifecycle {
     publicThreadId: string,
     reason?: "configuration-change" | "missing-session",
   ) {
-    const givenContext = yield* this.#turnContextKey(owner, client);
+    const givenContext = yield* this.#turnContextKey(owner, client, publicThreadId);
     const { agent, mcpServers, toolRuntimes, own, environment, proxy, instructionsFile, params } =
       yield* this.#startParams(owner, client, publicThreadId);
     const mcpSet = this.#mcpSetFingerprint(mcpServers, toolRuntimes);
@@ -1015,8 +1019,11 @@ export class ThreadLifecycle {
     this: ThreadLifecycle,
     agent: AgentSummary,
     client: AgentClient,
+    publicThreadId: string,
   ) {
-    const file = this.#instructionsFileInTurns(client) ? (yield* this.#instructionsFile(agent, client)).file : null;
+    const file = this.#instructionsFileInTurns(client)
+      ? (yield* this.#instructionsFile(agent, client, projectDirectoryOfThread(publicThreadId))).file
+      : null;
     return JSON.stringify([
       this.#sectionTeammates(agent.id),
       this.#passwordVaultConnected(),
@@ -1148,7 +1155,7 @@ export class ThreadLifecycle {
     const environment = this.#agentEnvironment();
     const section = this.#sectionTeammates(agent.id);
     const approvals = this.#toolApprovals(configs, own);
-    const instructionsFile = yield* this.#instructionsFile(agent, client);
+    const instructionsFile = yield* this.#instructionsFile(agent, client, projectDirectoryOfThread(sessionId));
     const newline = stored.success.indexOf("\n");
     const storedFingerprint = newline < 0 ? stored.success : stored.success.slice(0, newline);
     const matches = (sessionApprovals: CodexToolApprovals, sections: readonly (SectionTeammates | null)[]) =>
@@ -1197,6 +1204,7 @@ export class ThreadLifecycle {
     mcpServers: readonly McpServerConfig[],
     instructionsFile: InstructionsFileInPrompt,
     workspaceSkills: readonly string[] = [],
+    projectDirectory: string | null = null,
   ): DynamicRecord {
     const memoryEnabled = agentMemoryEnabled(agent);
     const memories = memoryEnabled ? this.#memories.essentialFor(agent.id) : [];
@@ -1225,6 +1233,7 @@ export class ThreadLifecycle {
       sectionTeammates: section,
       homeSkills,
       workspaceSkills,
+      projectDirectory,
       httpMcpServers: mcpServers.some((config) => config.transport === "http"),
       mcpApps: mcpServers.some((config) => config.id !== COMPUTER_USE_MCP_SERVER_ID),
       deferredMcpServers:
@@ -1286,15 +1295,16 @@ export class ThreadLifecycle {
   readonly #instructionsFile = Effect.fn("ThreadLifecycle.instructionsFile")(function* (
     agent: AgentSummary,
     client: AgentClient,
+    projectDirectory: string | null,
   ) {
     const enforced = workspaceAccessEnforced(agent);
     const read =
-      client.provider === "claude" && enforced
+      projectDirectory !== null || (client.provider === "claude" && enforced)
         ? []
         : agentProviderDescriptor(client.provider).workspaceInstructionFiles;
     const file = yield* promptInstructionsFile(agent.workspacePath, read);
     const sent = file && !file.readByCli ? file : null;
-    const cliReadsProjectFiles = client.provider === "claude" && !enforced;
+    const cliReadsProjectFiles = projectDirectory === null && client.provider === "claude" && !enforced;
     const missing = cliReadsProjectFiles ? yield* missingInstructionFileNames(agent.workspacePath) : [];
     return {
       fileName: file?.fileName ?? "AGENTS.md",
@@ -1328,12 +1338,14 @@ export class ThreadLifecycle {
     yield* checkAgentFolders(agent);
     const configs = this.#agentMcpServers(agent);
     const toolRuntimes = this.#toolRuntimes();
-    const instructionsFile = yield* this.#instructionsFile(agent, client);
+    const projectDirectory = projectDirectoryOfThread(externalThreadId);
+    const instructionsFile = yield* this.#instructionsFile(agent, client, projectDirectory);
     return {
       threadId: externalThreadId,
       model: agent.model,
       effort: agent.reasoningEffort,
-      cwd: agent.workspacePath,
+      cwd: projectDirectory ?? agent.workspacePath,
+      agentWorkspace: agent.workspacePath,
       runtimeWorkspaceRoots: workspaceWritableRoots(agent, this.#store.sharedRoot),
       approvalPolicy: this.approvalPolicy(agent),
       approvalsReviewer: "user",
@@ -1353,6 +1365,7 @@ export class ThreadLifecycle {
         configs,
         instructionsFile,
         yield* this.#workspaceSkills(agent, client),
+        projectDirectory,
       ),
       ...(client.provider === "codex" ? {} : { dynamicTools: visibleDynamicTools(client.provider) }),
       ...(yield* this.codexConfigEffect(
@@ -1375,7 +1388,7 @@ export class ThreadLifecycle {
     const releasing = this.#idleReleases.get(externalThreadId);
     if (releasing) yield* Deferred.await(releasing);
     this.#conversation.bindThread(externalThreadId, agent.id);
-    const givenContext = yield* this.#turnContextKey(agent, client);
+    const givenContext = yield* this.#turnContextKey(agent, client, externalThreadId);
     const params = yield* this.threadParams(agent, client, externalThreadId);
     const resumed = yield* Effect.result(
       client.request("thread/resume", params, decodeRecordResponse).pipe(toThreadOperationFailed),

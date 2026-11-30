@@ -45,6 +45,7 @@ import type {
   CancelMcpSignInInput,
   CapabilityState,
   ChannelMemory,
+  ChannelProject,
   ChannelRoutine,
   ChannelRoutineRun,
   CodexLiveVoice,
@@ -5136,6 +5137,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     person: { id: string; name: string },
   ) {
     yield* this.channels.clearContext(channelId, person, {
+      busy: (contexts) => {
+        const agents = new Map(this.#store.list().map((agent) => [agent.id, agent]));
+        return contexts.some(({ agentId, threadId }) => this.#channelSessionBusy(agents.get(agentId), threadId));
+      },
+      end: (threadIds) =>
+        Effect.forEach(threadIds, (threadId) => this.#threads.endThreadContext(threadId), { discard: true }),
+    });
+  }, Effect.uninterruptible).bind(this);
+
+  readonly setChannelProject = Effect.fn("AgentService.setChannelProject")(function* (
+    this: AgentService,
+    channelId: string,
+    project: ChannelProject | null,
+  ) {
+    return yield* this.channels.setProject(channelId, project, {
       busy: (contexts) => {
         const agents = new Map(this.#store.list().map((agent) => [agent.id, agent]));
         return contexts.some(({ agentId, threadId }) => this.#channelSessionBusy(agents.get(agentId), threadId));

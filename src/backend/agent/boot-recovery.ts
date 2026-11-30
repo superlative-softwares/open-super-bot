@@ -32,6 +32,7 @@ import { answeredRequestId } from "./routine-quiet-runs";
 import { stopRunningSubagents } from "./subagent-updates";
 import { isCodexMissingRollout, isCodexRolloutPending, providerForAgent } from "./thread-items";
 import type { ThreadLifecycle } from "./thread-lifecycle";
+import { threadWorkingDirectory } from "./thread-working-directory";
 
 type UnresolvedDelivery = DeliveryContext["delivery"];
 
@@ -236,7 +237,7 @@ export class BootRecovery {
           .readHistory(
             {
               threadId: session.externalSessionId,
-              cwd: agent.workspacePath,
+              cwd: threadWorkingDirectory(agent, session.externalSessionId),
               items: delivery.turnId ? "none" : "full",
             },
             (fragment) =>
@@ -512,7 +513,7 @@ export class BootRecovery {
             externalSessionId: session.externalSessionId,
             agentId: agent.id,
             publicThreadId,
-            cwd: typeof params.cwd === "string" ? params.cwd : agent.workspacePath,
+            cwd: typeof params.cwd === "string" ? params.cwd : threadWorkingDirectory(agent, publicThreadId),
             retired: session.state === "inactive",
             findDelivery: (deliveryId) => this.#mailbox.deliveryForProviderMessage(agent.id, deliveryId),
             findMessageDelivery: (messageId) => this.#mailbox.deliveryForMessage(messageId, agent.id),

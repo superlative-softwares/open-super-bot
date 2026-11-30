@@ -27,6 +27,17 @@ export const messages = {
     "Todos os membros de {channel} podem alterar arquivos e executar comandos nestas pastas.",
   "channel.settings.folders.toastAdded": "Os membros de {channel} agora podem alterar arquivos em {folder}",
   "channel.settings.folders.toastRemoved": "Os membros de {channel} não podem mais alterar arquivos em {folder}",
+  "channel.settings.project.title": "Diretório do projeto",
+  "channel.settings.project.description":
+    "Os membros de {channel} fazem o trabalho deste canal neste diretório, com os arquivos de instruções e as habilidades dele.",
+  "channel.settings.project.valueNone": "Nenhum",
+  "channel.settings.project.valueMissing": "Não encontrado",
+  "channel.settings.project.choose": "Escolher diretório",
+  "channel.settings.project.change": "Trocar diretório",
+  "channel.settings.project.toastSet": "Os membros de {channel} agora trabalham em {folder}",
+  "channel.settings.project.toastCleared": "Os membros de {channel} voltaram a trabalhar nas próprias pastas",
+  "channel.settings.project.busy": "Espere os membros de {channel} terminarem o trabalho e troque o diretório depois",
+  "channel.settings.project.failed": "Não foi possível trocar o diretório do projeto",
   "channel.settings.isolated": "Manter as memórias neste canal",
   "channel.settings.isolatedDescription":
     "Os agentes guardam o que aprendem aqui como memórias do canal. As outras conversas deles não as veem.",

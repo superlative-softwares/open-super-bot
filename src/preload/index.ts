@@ -31,6 +31,8 @@ import {
   decodeChannelMemories,
   decodeChannelMemory,
   decodeChannelPage,
+  decodeChannelProjectChangeFromMain,
+  decodeChannelProjectStateFromMain,
   decodeChannelRoutine,
   decodeChannelRoutineRun,
   decodeChannelRoutineRuns,
@@ -1576,6 +1578,12 @@ const openbotApi: OpenBotDesktopApi = {
       addChannelFolder: decodeChannelFolderChangeFromMain,
       removeChannelFolder: decodeChannelFolderChangeFromMain,
       browseChannelFolders: decodeAgentFolderBrowse,
+    }),
+    ...bridgeGroup(IPC_ENDPOINTS.channelProject, {
+      readChannelProject: decodeChannelProjectStateFromMain,
+      chooseChannelProject: decodeChannelProjectChangeFromMain,
+      setChannelProject: decodeChannelProjectChangeFromMain,
+      clearChannelProject: decodeChannelProjectChangeFromMain,
     }),
     ...bridgeGroup(IPC_ENDPOINTS.agentInstructions, {
       readAgentInstructions: decodeAgentInstructionsFileFromMain,

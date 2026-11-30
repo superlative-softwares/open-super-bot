@@ -26,6 +26,17 @@ export const messages = defineMessages("channel", {
     "All members of {channel} can change files and run commands in these folders.",
   "channel.settings.folders.toastAdded": "Members of {channel} can now change files in {folder}",
   "channel.settings.folders.toastRemoved": "Members of {channel} can no longer change files in {folder}",
+  "channel.settings.project.title": "Project directory",
+  "channel.settings.project.description":
+    "Members of {channel} do the work of this channel in this directory, with its own instruction files and skills.",
+  "channel.settings.project.valueNone": "None",
+  "channel.settings.project.valueMissing": "Not found",
+  "channel.settings.project.choose": "Choose directory",
+  "channel.settings.project.change": "Change directory",
+  "channel.settings.project.toastSet": "Members of {channel} now work in {folder}",
+  "channel.settings.project.toastCleared": "Members of {channel} work in their own folders again",
+  "channel.settings.project.busy": "Wait until the members of {channel} finish their work, then change the directory",
+  "channel.settings.project.failed": "Could not change the project directory",
   "channel.settings.isolated": "Keep memories in this channel",
   "channel.settings.isolatedDescription":
     "Agents save what they learn here as channel memories. Their other chats do not see them.",

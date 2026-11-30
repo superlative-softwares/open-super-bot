@@ -7,6 +7,11 @@ import {
   ChannelFoldersPage,
   createChannelFolders,
 } from "@openbot/ui/features/channels/ChannelFolders";
+import {
+  type ChannelProjectCalls,
+  ChannelProjectPage,
+  createChannelProject,
+} from "@openbot/ui/features/channels/ChannelProject";
 import { ChannelStoppedTasks } from "@openbot/ui/features/channels/ChannelStoppedTasks";
 import { type HostFolderPick, HostFolderPicker } from "@openbot/ui/features/conversation/HostFolderPicker";
 import { useText } from "@openbot/ui/text";
@@ -199,6 +204,7 @@ export function ChannelSettingsPane(
     memories: { open: false, count: 0 },
     routines: { open: false, count: 0 },
     folders: { open: false },
+    project: { open: false },
   });
   const channelName = createMemo(() => page()?.channel.name ?? "");
   const [folderPick, setFolderPick] = createSignal<(HostFolderPick & { done: (path: string | null) => void }) | null>(
@@ -251,6 +257,24 @@ export function ChannelSettingsPane(
       return calls && { source: { channelId: props.channelId, channelName: untrack(channelName), calls }, opened };
     },
     (current) => channelFolders.load(current ? current.source : undefined),
+  );
+  const projectCalls = createMemo((): ChannelProjectCalls | undefined => {
+    const { readChannelProject, chooseChannelProject, clearChannelProject } = runtime().agent;
+    if (channels.foldersMode() !== "local" || !readChannelProject || !chooseChannelProject || !clearChannelProject)
+      return undefined;
+    return { read: readChannelProject, choose: chooseChannelProject, clear: clearChannelProject };
+  });
+  const channelProject = createChannelProject(() => {
+    const calls = projectCalls();
+    return calls ? { channelId: props.channelId, channelName: channelName(), calls } : undefined;
+  });
+  createEffect(
+    () => {
+      const calls = projectCalls();
+      const opened = panel.project.open;
+      return calls && { source: { channelId: props.channelId, channelName: untrack(channelName), calls }, opened };
+    },
+    (current) => channelProject.load(current ? current.source : undefined),
   );
   const memoriesPort = createMemo(() => channelMemoriesPort(props.channelId, channelName(), runtime().agent));
   const routinesPort = createMemo(() => {
@@ -305,7 +329,7 @@ export function ChannelSettingsPane(
       maxWidth={props.maxWidth}
       onResize={setPanelWidth}
     >
-      <Show when={!panel.routines.open && !panel.memories.open && !panel.folders.open}>
+      <Show when={!panel.routines.open && !panel.memories.open && !panel.folders.open && !panel.project.open}>
         <SettingsPanelHeader
           title={t("channel.settings.title")}
           onClose={props.onClose}
@@ -331,7 +355,28 @@ export function ChannelSettingsPane(
                 state.folders.open = true;
               })
             }
+            project={projectCalls() ? channelProject : undefined}
+            onOpenProject={() =>
+              setPanel((state) => {
+                state.project.open = true;
+              })
+            }
           />
+        </SettingsPanelContent>
+      </Show>
+      <Show when={panel.project.open && projectCalls()}>
+        <SettingsPanelHeader
+          title={t("channel.settings.project.title")}
+          onBack={() =>
+            setPanel((state) => {
+              state.project.open = false;
+            })
+          }
+          onClose={props.onClose}
+          closeLabel={t("channel.panel.close")}
+        />
+        <SettingsPanelContent>
+          <ChannelProjectPage project={channelProject} channelName={channelName()} />
         </SettingsPanelContent>
       </Show>
       <Show when={panel.folders.open && folderCalls()}>

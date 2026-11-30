@@ -30,6 +30,7 @@ export interface ChannelsPort {
       >
     > &
     Partial<ChannelFoldersApi & Pick<OpenBotDesktopApi["agent"], "chooseChannelFolder">> &
+    Partial<Pick<OpenBotDesktopApi["agent"], "readChannelProject" | "chooseChannelProject" | "clearChannelProject">> &
     Partial<
       Pick<
         OpenBotDesktopApi["agent"],

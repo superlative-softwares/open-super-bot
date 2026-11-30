@@ -150,15 +150,28 @@ interface MemberFolderSource {
 }
 
 const MEMBER_FOLDER_COLUMNS =
-  "json_extract(channel_json, '$.folders') AS folders, json_extract(channel_json, '$.members') AS members, json_extract(channel_json, '$.archived') AS archived";
+  "json_extract(channel_json, '$.folders') AS folders, json_extract(channel_json, '$.project.path') AS project_path, json_extract(channel_json, '$.members') AS members, json_extract(channel_json, '$.archived') AS archived";
+
+const PROJECT_DIRECTORY_FOR_THREAD_SQL = `SELECT json_extract(c.channel_json, '$.project.path') AS path
+  FROM projection_channel_contexts AS x JOIN projection_channels AS c ON c.channel_id = x.channel_id
+  WHERE x.thread_id = ?
+    OR x.thread_id = (SELECT s.thread_id FROM projection_provider_sessions AS s WHERE s.external_session_id = ? LIMIT 1)
+  LIMIT 1`;
 
 function memberFolderSource(
   folders: readonly string[] | undefined,
+  projectPath: string | undefined,
   agentIds: readonly string[],
   archived: boolean,
 ): MemberFolderSource | null {
-  if (archived || !folders?.length) return null;
-  return { key: JSON.stringify([folders, agentIds]), folders, agentIds };
+  const paths =
+    projectPath && !folders?.includes(projectPath) ? [...(folders ?? []), projectPath] : [...(folders ?? [])];
+  if (archived || paths.length === 0) return null;
+  return { key: JSON.stringify([paths, agentIds]), folders: paths, agentIds };
+}
+
+function storedProjectPath(value: DynamicRecord[string]): string | undefined {
+  return isString(value) && value.length > 0 ? value : undefined;
 }
 
 function parsedJsonColumn<T>(value: DynamicRecord[string], parse: (decoded: unknown) => T, fallback: T): T {
@@ -200,6 +213,7 @@ function storedMemberAgentIds(value: DynamicRecord[string]): readonly string[] {
 function storedMemberFolderSource(row: DynamicRecord): MemberFolderSource | null {
   return memberFolderSource(
     storedFolders(row.folders),
+    storedProjectPath(row.project_path),
     storedMemberAgentIds(row.members),
     row.archived === true || row.archived === 1,
   );
@@ -239,7 +253,7 @@ export class ChannelStore {
     const rows = databaseRows(
       connection
         .prepare(
-          `SELECT ${MEMBER_FOLDER_COLUMNS} FROM projection_channels WHERE json_array_length(channel_json, '$.folders') > 0 ORDER BY rowid`,
+          `SELECT ${MEMBER_FOLDER_COLUMNS} FROM projection_channels WHERE json_array_length(channel_json, '$.folders') > 0 OR json_extract(channel_json, '$.project.path') IS NOT NULL ORDER BY rowid`,
         )
         .all(),
     );
@@ -781,6 +795,7 @@ export class ChannelStore {
       change.channel.id,
       memberFolderSource(
         change.channel.folders,
+        change.channel.project?.path,
         change.channel.members.map((member) => member.agentId),
         change.channel.archived === true,
       ),
@@ -1045,6 +1060,13 @@ export class ChannelStore {
         return null;
       },
     );
+  }
+
+  projectDirectoryForThread(threadId: string): string | null {
+    const row = databaseRow(
+      cachedStatement(this.database.connection, PROJECT_DIRECTORY_FOR_THREAD_SQL).get(threadId, threadId),
+    );
+    return row ? (storedProjectPath(row.path) ?? null) : null;
   }
 
   channelForThread(threadId: string): string | null {

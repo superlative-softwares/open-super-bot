@@ -28,6 +28,7 @@ import { ChannelContextActions } from "@openbot/ui/features/channels/ChannelCont
 import { type ChannelFolders, ChannelFoldersRow } from "@openbot/ui/features/channels/ChannelFolders";
 import { ChannelMemberRow } from "@openbot/ui/features/channels/ChannelMemberRow";
 import { ChannelPictureEditor } from "@openbot/ui/features/channels/ChannelPictureEditor";
+import { ChannelProjectRow, type ChannelProjectSettings } from "@openbot/ui/features/channels/ChannelProject";
 import { ContentExitMotion } from "@openbot/ui/menu-motion";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, createStore, For, onSettled, Show } from "solid-js";
@@ -41,6 +42,8 @@ interface ChannelEditorProps {
   onOpenRoutines: () => void;
   folders?: ChannelFolders | undefined;
   onOpenFolders: () => void;
+  project?: ChannelProjectSettings | undefined;
+  onOpenProject: () => void;
 }
 
 export function ChannelEditor(props: ChannelEditorProps) {
@@ -408,6 +411,9 @@ export function ChannelEditor(props: ChannelEditorProps) {
         />
       </Show>
       <SettingsLinkGroup>
+        <Show when={props.project}>
+          {(project) => <ChannelProjectRow project={project()} onOpen={props.onOpenProject} />}
+        </Show>
         <SettingsLinkRow
           label={t("channel.settings.memories")}
           value={t("channel.settings.memoryCount", { count: props.memoryCount })}

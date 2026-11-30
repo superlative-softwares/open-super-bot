@@ -20,6 +20,7 @@ import {
   type ChannelMemory,
   type ChannelMessage,
   type ChannelPage,
+  type ChannelProject,
   type ChannelRoutingConversationEventAction,
   type ChannelTask,
   type ChannelTaskWait,
@@ -43,6 +44,7 @@ import { createOpenBotLogger } from "@openbot/logging";
 import type { CauseCode } from "@openbot/telemetry";
 import { Deferred, Effect, Exit, Fiber, Result, Schema, Scope } from "effect";
 import { isTextAnswer } from "./agent/routine-quiet-runs";
+import { setProjectDirectorySource } from "./agent/thread-working-directory";
 import { setChannelFolderSource } from "./agent/workspace-sandbox";
 import { type ChannelOperationError, channelFailure, channelResult, channelSync } from "./channel-effects";
 import {
@@ -173,6 +175,12 @@ function withoutFolders({ folders: _folders, ...channel }: Channel): Channel {
   return channel;
 }
 
+function withoutProject({ project: _project, ...channel }: Channel): Channel {
+  return channel;
+}
+
+type ChannelProjectSave = "set" | "unchanged" | "busy";
+
 function channelHandoffAuthorId(agentId: string): string {
   return `${CHANNEL_HANDOFF_AUTHOR_PREFIX}${agentId}`;
 }
@@ -226,6 +234,7 @@ export class ChannelService {
   ) {
     this.store = new ChannelStore(database, (agentIds) => hooks.memberFoldersChanged?.(agentIds));
     setChannelFolderSource((agentId) => this.store.memberFolders(agentId));
+    setProjectDirectorySource((threadId) => this.store.projectDirectoryForThread(threadId));
     this.memories = new ChannelMemoryStore(database);
     this.#history = new ChannelHistory(this.store, hooks.generate, this.memories);
   }
@@ -388,6 +397,42 @@ export class ChannelService {
       }).pipe(Effect.uninterruptible),
     ),
   );
+
+  readonly setProject = Effect.fn("ChannelService.setProject")(function* (
+    this: ChannelService,
+    channelId: string,
+    project: ChannelProject | null,
+    members: {
+      busy: (contexts: ReadonlyArray<{ agentId: string; threadId: string }>) => boolean;
+      end: (threadIds: readonly string[]) => Effect.Effect<void>;
+    },
+  ) {
+    const outcome: { saved: ChannelProjectSave } = { saved: "unchanged" };
+    yield* this.#serialize(
+      channelId,
+      Effect.gen({ self: this }, function* () {
+        const channel = yield* channelSync(() => this.store.get(channelId));
+        if (channel.archived) return yield* channelFailure(new Error(sourceText("error.backend.channelArchived")));
+        if (channel.project?.path === project?.path) return;
+        const tasks = yield* channelSync(() => this.store.tasks(channelId));
+        const contexts = yield* channelSync(() => this.store.contexts(channelId));
+        const open = tasks.some(
+          (task) => task.state === "queued" || task.state === "running" || task.state === "waiting",
+        );
+        if (open || members.busy(contexts)) {
+          outcome.saved = "busy";
+          return;
+        }
+        yield* channelSync(() =>
+          this.store.update(project ? { ...channel, project: { path: project.path } } : withoutProject(channel)),
+        );
+        yield* members.end(contexts.map((context) => context.threadId));
+        outcome.saved = "set";
+      }).pipe(Effect.uninterruptible),
+    );
+    if (outcome.saved === "set") this.publish(channelId);
+    return outcome.saved;
+  });
 
   readonly clearContext = Effect.fn("ChannelService.clearContext")(function* (
     this: ChannelService,

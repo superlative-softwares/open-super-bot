@@ -201,6 +201,7 @@ import {
 } from "./cache-expiry-compaction-preference-store";
 import { type CentralAuthManager, isHostNotOnAccount } from "./central-auth-manager";
 import { type ChannelFolders, createChannelFolders } from "./channel-folders";
+import { type ChannelProjectSettings, createChannelProject } from "./channel-project";
 import { ChatVisualPreviewer } from "./chat-visual-preview";
 import {
   type ClaudeCompactWindowControl,
@@ -745,6 +746,7 @@ export interface ApplicationServices {
   agentDefaultsSettings: AgentDefaultsSettingsService;
   agentFolders: AgentFolders;
   channelFolders: ChannelFolders;
+  channelProject: ChannelProjectSettings;
   agentInstructions: AgentInstructionsFiles;
   browserProfiles: BrowserProfileService;
   language: LanguageService;
@@ -2997,6 +2999,7 @@ export async function createApplicationServices({
     userDataPath: app.getPath("userData"),
     browse: agentFolders.browse,
   });
+  const channelProject = createChannelProject({ service, userDataPath: app.getPath("userData") });
   const agentInstructions = createAgentInstructionsFiles(service);
   const browserProfiles = createBrowserProfileService({
     store: browserProfileStore,
@@ -4592,6 +4595,7 @@ export async function createApplicationServices({
     agentDefaultsSettings,
     agentFolders,
     channelFolders,
+    channelProject,
     agentInstructions,
     browserProfiles,
     language,

@@ -17,6 +17,7 @@ import { CacheExpiryCompaction } from "./cache-expiry-compaction";
 import type { FailureContext } from "./failure-signal";
 import type { ProviderPort } from "./provider-runtime";
 import type { ThreadOperationFailed } from "./thread-lifecycle";
+import { threadWorkingDirectory } from "./thread-working-directory";
 
 interface ThreadContextBudget {
   usedTokens: number;
@@ -532,7 +533,7 @@ export class ContextCompaction {
           return client
             .request(
               "thread/compact/start",
-              runsInRequest ? { threadId, cwd: agent.workspacePath } : { threadId },
+              runsInRequest ? { threadId, cwd: threadWorkingDirectory(agent, threadId) } : { threadId },
               decodeRecordResponse,
               runsInRequest ? this.#runTimeoutMs : undefined,
             )

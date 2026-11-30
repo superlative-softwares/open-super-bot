@@ -2,6 +2,7 @@ import { INPUT_LIMITS } from "./input-limits";
 import type { AvatarImageInput } from "./ipc-agents";
 import { isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import { isChannelFolderPaths } from "./ipc-channel-folders";
+import { type ChannelProject, isChannelProject } from "./ipc-channel-project";
 import { type ConversationMessage, isConversationMessage } from "./ipc-conversation-messages";
 import { optionalHistoryExtent } from "./ipc-decoding";
 import { type DynamicRecord, isDynamicRecord, isOneOf, isString } from "./runtime-values";
@@ -95,6 +96,7 @@ export interface Channel extends ChannelDraft {
   createdAt: string;
   imageUrl?: string | null;
   folders?: string[];
+  project?: ChannelProject;
 }
 
 export interface SetChannelImageInput {
@@ -332,7 +334,8 @@ export function isChannel(value: unknown): value is Channel {
     sequence(value.revision) &&
     isBoundedString(value.createdAt, 80) &&
     (value.imageUrl === undefined || value.imageUrl === null || isBoundedString(value.imageUrl, 2048)) &&
-    (value.folders === undefined || isChannelFolderPaths(value.folders))
+    (value.folders === undefined || isChannelFolderPaths(value.folders)) &&
+    (value.project === undefined || isChannelProject(value.project))
   );
 }
 

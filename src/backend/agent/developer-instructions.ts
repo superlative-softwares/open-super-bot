@@ -76,6 +76,16 @@ function folderToolsInstruction(workspaceOnly: boolean, addedFolders: boolean): 
   return `${access} When a task needs files in another folder, name that folder and say that it can be added in your settings, under Folders; you can use it from the next message.`;
 }
 
+function workingDirectoryInstruction(
+  agent: Pick<AgentSummary, "workspacePath">,
+  sharedRoot: string,
+  projectDirectory: string | null,
+): string {
+  if (!projectDirectory)
+    return `Your working directory, for your own persistent files, is ${agent.workspacePath}. The shared directory, for files that other OpenBot agents need, is ${sharedRoot}. You can change files and run commands in both.`;
+  return `This conversation runs in the project directory ${projectDirectory}: it is your working directory here. It belongs to the user, and its own instruction files and skills apply to this work. Your own directory, for your own persistent files and notes, is ${agent.workspacePath}. The shared directory, for files that other OpenBot agents need, is ${sharedRoot}. You can change files and run commands in all three.`;
+}
+
 function hostedDiskInstruction(storageGb: number): string {
   return `This server's plan has ${storageGb} GB for files. df shows the whole disk, which is larger and also holds the system, so its free space is not what the plan has left; du -sh ~ shows what your files use. Check space before big downloads, builds, or containers, and remove the ones you no longer need.`;
 }
@@ -122,6 +132,7 @@ export interface DeveloperInstructionOptions {
   sideThread?: boolean;
   homeSkills?: readonly HomeSkill[];
   workspaceSkills?: readonly string[];
+  projectDirectory?: string | null;
   serverHost?: boolean;
   hostedStorageGb?: number | null;
   agentCursorDrawn?: boolean;
@@ -510,14 +521,14 @@ export function developerInstructions(
       : options.sectionTeammates
         ? sectionTeammateInstructions(options.sectionTeammates)
         : []),
-    `Your working directory, for your own persistent files, is ${agent.workspacePath}. The shared directory, for files that other OpenBot agents need, is ${sharedRoot}. You can change files and run commands in both.${
+    `${workingDirectoryInstruction(agent, sharedRoot, options.projectDirectory ?? null)}${
       options.workspaceSkills?.length
         ? ` Your workspace skills, each at ${join(agent.workspacePath, ".agents", "skills", "<name>", "SKILL.md")}: ${options.workspaceSkills.slice(0, MAX_HOME_SKILLS_IN_INSTRUCTIONS).join(", ")}.`
         : ""
     }`,
     ...(folders.length
       ? [
-          `The user also gave you these folders to work in: ${folders.join(", ")}. You can change files and run commands in them. They belong to the user: keep your own files in your working directory.`,
+          `The user also gave you these folders to work in: ${folders.join(", ")}. You can change files and run commands in them. They belong to the user: keep your own files in ${options.projectDirectory ? "your own directory" : "your working directory"}.`,
         ]
       : []),
     agentProviderDescriptor(agent.provider).foldersInFullAccess

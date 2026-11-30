@@ -351,6 +351,7 @@ interface ClientEvents {
 
 interface ThreadConfig {
   cwd: string;
+  agentWorkspace: string;
   model?: string | undefined;
   effort?: string | undefined;
   developerInstructions: string;
@@ -1573,7 +1574,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const userSetup = !config.profileGeneration && this.#userSetup();
     const skillPlugin =
       config.workspaceOnly && stateDirectory
-        ? yield* claudeWorkspaceSkillPlugin(stateDirectory, config.cwd).pipe(
+        ? yield* claudeWorkspaceSkillPlugin(stateDirectory, config.agentWorkspace).pipe(
             Effect.catch((error) =>
               Effect.sync(() => {
                 queryLogger.warn("Claude starts without the skills in the workspace .claude/skills.", {
@@ -3624,6 +3625,7 @@ function readThreadConfig(params: unknown): ThreadConfig {
   const effort = getString(params, "effort");
   return {
     cwd,
+    agentWorkspace: getString(params, "agentWorkspace") ?? cwd,
     ...(model === null ? {} : { model }),
     ...(effort === null ? {} : { effort }),
     developerInstructions: getString(params, "developerInstructions") ?? "",

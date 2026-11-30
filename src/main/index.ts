@@ -88,6 +88,7 @@ import { browserDockIpcHandlers } from "./ipc/browser-dock-handlers";
 import { browserIpcHandlers } from "./ipc/browser-handlers";
 import { channelFolderIpcHandlers } from "./ipc/channel-folder-handlers";
 import { channelMemoryIpcHandlers } from "./ipc/channel-memory-handlers";
+import { channelProjectIpcHandlers } from "./ipc/channel-project-handlers";
 import { channelRoutineIpcHandlers } from "./ipc/channel-routine-handlers";
 import { computerUseIpcHandlers } from "./ipc/computer-use-handlers";
 import { creditsIpcHandlers } from "./ipc/credits-handlers";
@@ -746,6 +747,7 @@ function registerIpcHandlers({
   agentDefaultsSettings,
   agentFolders,
   channelFolders,
+  channelProject,
   agentInstructions,
   browserProfiles,
   language,
@@ -929,6 +931,11 @@ function registerIpcHandlers({
     ...channelFolderIpcHandlers({
       folders: channelFolders,
       remoteServers,
+      getMainWindow: getDialogParent,
+      translate: language.translate,
+    }),
+    ...channelProjectIpcHandlers({
+      project: channelProject,
       getMainWindow: getDialogParent,
       translate: language.translate,
     }),

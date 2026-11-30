@@ -72,6 +72,8 @@ import {
   CHANNEL_FOLDER_LIMIT,
   type ChannelFolderChange,
   type ChannelFolderList,
+  type ChannelProjectChange,
+  type ChannelProjectState,
   type ClaudeCompactWindowSetting,
   type ClaudeUserSetupSetting,
   type ClientAgentModelOption,
@@ -920,6 +922,18 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     mockChannelFolderPaths.set(channelId, [...kept, path]);
     const replaced = current.filter((existing) => !kept.includes(existing));
     return { outcome: "added", path, replaced, list: mockChannelFolders(channelId) };
+  }
+
+  const mockChannelProjectPaths = new Map<string, string>();
+
+  function mockChannelProject(channelId: string): ChannelProjectState {
+    const path = mockChannelProjectPaths.get(channelId);
+    return { project: path === undefined ? null : { path, found: true } };
+  }
+
+  function setMockChannelProject(channelId: string, path: string): ChannelProjectChange {
+    mockChannelProjectPaths.set(channelId, path);
+    return { outcome: "set", path, state: mockChannelProject(channelId) };
   }
 
   function allModels() {
@@ -2349,6 +2363,13 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         return { outcome: "removed", path, list: mockChannelFolders(channelId) };
       },
       browseChannelFolders: async ({ path }) => api.agent.browseAgentFolders({ agentId: "", path }),
+      readChannelProject: async (channelId) => mockChannelProject(channelId),
+      chooseChannelProject: async (channelId) => setMockChannelProject(channelId, "/mock/Projects/Store API"),
+      setChannelProject: async ({ channelId, path }) => setMockChannelProject(channelId, path),
+      clearChannelProject: async (channelId) => {
+        mockChannelProjectPaths.delete(channelId);
+        return { outcome: "cleared", state: mockChannelProject(channelId) };
+      },
       readAgentInstructions: async (agentId) => mockAgentInstructions(agentId),
       saveAgentInstructions: async ({ agentId, text, expected }) => {
         const current = mockAgentInstructions(agentId);
