@@ -116,6 +116,25 @@ async function main(): Promise<void> {
         threadWorkingDirectory(dev, context.threadId),
       );
 
+      const picked = await project.inspect(projectPath);
+      check(
+        "a new project takes the picked directory and its folder name",
+        picked.outcome === "picked" && picked.path === projectReal && picked.name === "store-api",
+        JSON.stringify(picked),
+      );
+      const pickedWorkspace = await project.inspect(dev.workspacePath);
+      check(
+        "a new project cannot use an agent workspace",
+        pickedWorkspace.outcome === "refused" && pickedWorkspace.refusal === "protected",
+        JSON.stringify(pickedWorkspace),
+      );
+      const pickedShared = await project.inspect(sharedRoot);
+      check(
+        "a new project cannot use the shared folder",
+        pickedShared.outcome === "refused" && pickedShared.refusal === "protected",
+        JSON.stringify(pickedShared),
+      );
+
       const missing = await project.set(CHANNEL_ID, join(root, "projects", "nowhere"));
       check(
         "a missing directory is refused",

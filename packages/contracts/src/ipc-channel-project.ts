@@ -24,6 +24,11 @@ export interface ChannelProjectInput {
   path: string;
 }
 
+export type ProjectDirectoryPick =
+  | { outcome: "cancelled" }
+  | { outcome: "picked"; path: string; name: string }
+  | { outcome: "refused"; path: string; refusal: ChannelProjectRefusal };
+
 export function isChannelProject(value: unknown): value is ChannelProject {
   return isDynamicRecord(value) && isBoundedString(value.path, INPUT_LIMITS.path) && value.path.length > 0;
 }
@@ -54,6 +59,18 @@ export function decodeChannelProjectStateFromMain(value: unknown): ChannelProjec
 export function decodeChannelProjectChangeFromMain(value: unknown): ChannelProjectChange {
   if (!isDynamicRecord(value) || !isChannelProjectChange(value)) throw new Error("Invalid channel project change.");
   return value;
+}
+
+export function decodeProjectDirectoryPickFromMain(value: unknown): ProjectDirectoryPick {
+  if (!isDynamicRecord(value)) throw new Error("Invalid project directory.");
+  if (value.outcome === "cancelled") return { outcome: "cancelled" };
+  if (!isBoundedString(value.path, INPUT_LIMITS.path) || value.path.length === 0)
+    throw new Error("Invalid project directory.");
+  if (value.outcome === "picked" && isBoundedString(value.name, INPUT_LIMITS.path))
+    return { outcome: "picked", path: value.path, name: value.name };
+  if (value.outcome === "refused" && isOneOf(CHANNEL_PROJECT_REFUSALS, value.refusal))
+    return { outcome: "refused", path: value.path, refusal: value.refusal };
+  throw new Error("Invalid project directory.");
 }
 
 export function parseChannelProjectInput(value: unknown): ChannelProjectInput {

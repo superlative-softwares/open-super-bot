@@ -207,8 +207,12 @@ export function createSidebarDataStore(deps: {
           props.layout.agentOrder,
         ),
   );
-  const listedChannels = createMemo(() =>
+  const unpinnedChannels = createMemo(() =>
     channels().filter((channel) => !pinnedKeys().has(sidebarPinnedItemKey({ kind: "channel", id: channel.id }))),
+  );
+  const listedChannels = createMemo(() => unpinnedChannels().filter((channel) => !channel.project));
+  const projectChannels = createMemo(() =>
+    unpinnedChannels().filter((channel) => channel.project && chatShown(channel.id)),
   );
   const filteredChannels = createMemo(() =>
     listedChannels().filter(
@@ -526,6 +530,7 @@ export function createSidebarDataStore(deps: {
     listFiltered,
     orderedPeople,
     personById,
+    projectChannels,
     resolvedPinnedItems: shownPinnedItems,
     sectionAcceptsChat,
     sectionCanNest,

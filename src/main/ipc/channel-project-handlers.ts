@@ -1,10 +1,10 @@
-import { parseChannelProjectInput } from "@openbot/contracts/ipc";
+import { type ProjectDirectoryPick, parseChannelProjectInput } from "@openbot/contracts/ipc";
 import type { AppTranslate } from "@openbot/i18n";
 import type { BrowserWindow } from "electron";
 import type { ChannelProjectSettings } from "../channel-project";
 import { pickFolder } from "../folder-dialog";
 import { parseChannelId } from "./agent-inputs";
-import { type IpcGroupHandlers, payloadHandler } from "./define-ipc-group";
+import { handler, type IpcGroupHandlers, payloadHandler } from "./define-ipc-group";
 
 export interface ChannelProjectIpcDependencies {
   project: ChannelProjectSettings;
@@ -33,6 +33,14 @@ export function channelProjectIpcHandlers({
         project.set(channelId, path),
       ),
       clearChannelProject: payloadHandler(parseChannelId, (channelId) => project.clear(channelId)),
+      pickProjectDirectory: handler(async (): Promise<ProjectDirectoryPick> => {
+        const picked = await pickFolder(getMainWindow(), {
+          title: translate("dialog.chooseProjectDirectory"),
+          properties: ["openDirectory"],
+        });
+        if (picked === undefined) return { outcome: "cancelled" };
+        return project.inspect(picked);
+      }),
     },
   };
 }

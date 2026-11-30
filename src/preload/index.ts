@@ -79,6 +79,7 @@ import {
   decodeOptionalMachineMetrics,
   decodeOptionalStorageDisk,
   decodeOptionalStorageUsage,
+  decodeProjectDirectoryPickFromMain,
   decodePromptCacheTtlSetting,
   decodeProviderAccountCodeLoginStart,
   decodeProviderAccountCodeLoginStatus,
@@ -1584,6 +1585,7 @@ const openbotApi: OpenBotDesktopApi = {
       chooseChannelProject: decodeChannelProjectChangeFromMain,
       setChannelProject: decodeChannelProjectChangeFromMain,
       clearChannelProject: decodeChannelProjectChangeFromMain,
+      pickProjectDirectory: decodeProjectDirectoryPickFromMain,
     }),
     ...bridgeGroup(IPC_ENDPOINTS.agentInstructions, {
       readAgentInstructions: decodeAgentInstructionsFileFromMain,

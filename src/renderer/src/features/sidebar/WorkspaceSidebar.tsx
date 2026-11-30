@@ -203,6 +203,15 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
   });
 
   const channelsListed = () => channels.supported();
+  const projectsCreatable = () => {
+    const { pickProjectDirectory, setChannelProject } = channels.port().agent;
+    return (
+      channelsListed() &&
+      channels.foldersMode() === "local" &&
+      pickProjectDirectory !== undefined &&
+      setChannelProject !== undefined
+    );
+  };
   const sidebarChannels = () =>
     !channels.state.listed && (!serverScope.loaded() || channels.supported()) && serverScope.frameChannels().length > 0
       ? serverScope.frameChannels()
@@ -250,6 +259,7 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
         showingArchivedChannels={channelsListed() && channels.state.archived}
         onToggleArchivedChannels={channelsListed() ? channels.toggleArchived : undefined}
         onCreateChannel={channelsListed() ? channels.create : undefined}
+        onCreateProject={projectsCreatable() ? channels.createProject : undefined}
         onMarkAllRead={() => {
           void markAllAgentMessagesRead();
           void channels.markAllRead();

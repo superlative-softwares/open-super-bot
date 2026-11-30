@@ -8,9 +8,13 @@ export const messages = {
   "sidebar.nav.actions": "Ações da barra lateral",
   "sidebar.deletedChannels.title": "Canais excluídos",
   "sidebar.deletedChannels.empty": "Nenhum canal excluído.",
+  "sidebar.projects.title": "Projetos",
+  "sidebar.projects.empty":
+    "Um projeto é um diretório, normalmente um repositório git, e os agentes que trabalham nele.",
   "sidebar.deletedChannels.hide": "Ocultar canais excluídos",
   "sidebar.new.agent": "Novo agente",
   "sidebar.new.channel": "Novo canal",
+  "sidebar.new.project": "Novo projeto",
   "sidebar.new.section": "Nova pasta",
   "sidebar.new.menu": "Novo agente ou pasta",
   "sidebar.new.menuWithChannel": "Novo agente, canal ou pasta",

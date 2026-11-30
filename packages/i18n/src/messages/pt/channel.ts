@@ -73,6 +73,13 @@ export const messages = {
   "channel.create.searchAgents": "Buscar agentes",
   "channel.create.noMatches": "Nenhum agente corresponde a esta busca.",
   "channel.create.noAgentsHint": "Crie um agente para adicioná-lo a este canal.",
+  "channel.create.closeProject": "Fechar novo projeto",
+  "channel.create.directory": "Diretório",
+  "channel.create.projectDescription":
+    "Os agentes trabalham neste diretório, com os arquivos de instruções e as habilidades dele.",
+  "channel.create.directoryFailed": "Não foi possível abrir o diretório.",
+  "channel.create.projectFailed":
+    "{name} foi criado sem o diretório. Escolha o diretório nas configurações do projeto.",
   "channel.form.name": "Nome do canal",
   "channel.form.nameShort": "Nome",
   "channel.form.namePlaceholder": "Ex.: Projeto Falcon",

@@ -230,6 +230,26 @@ Verificado em 2026-11-30, no Windows, com Bun 1.4.2 e Node 22:
 
 Falta: um teste à mão com o Claude e o Codex num repositório.
 
+## Etapa 1b: cadastro de projetos (adiantada em 2026-11-30)
+
+No primeiro uso, o desenvolvedor não achou onde cadastrar um projeto: o diretório ficava escondido
+nas configurações do canal, que abrem clicando no nome do canal. Por isso a porta de entrada dos
+projetos veio antes dos tópicos. O painel completo de projetos continua na etapa 4.
+
+- **Barra lateral**: o grupo "Projetos" (`SidebarProjectsGroup`) fica entre os não lidos e as
+  seções, com um "+" no título. Ele mostra os canais com `project`, que saem das seções, dos não
+  lidos e dos que esperam você; um projeto fixado continua só nos fixados. Sem projetos, o grupo
+  mostra uma frase sobre o que é um projeto.
+- **Menu "+"**: o item "Novo projeto", ao lado de "Novo canal".
+- **Novo projeto**: o diálogo de canal novo em modo projeto (`createKind` no controlador). A ordem é
+  diretório, nome e agentes. O nome vem da pasta escolhida e pode ser trocado.
+- **Escolher o diretório antes de o canal existir**: o endpoint novo `agent:channel-project:pick`
+  abre o seletor e confere a pasta (`inspect`). Ele recusa pasta inexistente, a pasta compartilhada
+  e a pasta de qualquer agente. Ao criar, o app salva o canal e depois chama `setChannelProject`. Se
+  essa segunda chamada falhar, o projeto fica sem diretório e um aviso manda escolher o diretório
+  nas configurações.
+- Só no computador que roda os agentes (D4): o grupo e o item aparecem só no servidor local.
+
 ## Etapa 2: tópicos
 
 - **Banco** (a próxima versão livre, hoje `0072`, numa transação):

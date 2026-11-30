@@ -283,7 +283,12 @@ import type {
   DeleteChannelMemoryInput,
   UpdateChannelMemoryInput,
 } from "./ipc-channel-memories";
-import type { ChannelProjectChange, ChannelProjectInput, ChannelProjectState } from "./ipc-channel-project";
+import type {
+  ChannelProjectChange,
+  ChannelProjectInput,
+  ChannelProjectState,
+  ProjectDirectoryPick,
+} from "./ipc-channel-project";
 import type {
   ChannelRoutine,
   ChannelRoutineRun,
@@ -1738,6 +1743,7 @@ export const IPC_ENDPOINTS = {
     chooseChannelProject: request<string, ChannelProjectChange>()("agent:channel-project:choose"),
     setChannelProject: request<ChannelProjectInput, ChannelProjectChange>()("agent:channel-project:set"),
     clearChannelProject: request<string, ChannelProjectChange>()("agent:channel-project:clear"),
+    pickProjectDirectory: request<undefined, ProjectDirectoryPick>()("agent:channel-project:pick"),
   },
   channelRoutines: {
     listChannelRoutines: scopedRequest<string, ChannelRoutine[]>()("agent:channel-routines:list"),

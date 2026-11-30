@@ -1,0 +1,16 @@
+.sidebar-projects-header {
+  padding-inline: 7px 2px;
+}
+
+.sidebar-projects-header .sidebar-section-name {
+  margin: 0;
+  color: var(--openbot-text-readable);
+}
+
+.sidebar-projects-empty {
+  margin: 0;
+  padding: 2px 7px 8px;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+  line-height: 16px;
+}

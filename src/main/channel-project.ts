@@ -1,4 +1,5 @@
-import type { Channel, ChannelProjectChange, ChannelProjectState } from "@openbot/contracts/ipc";
+import { basename } from "node:path";
+import type { Channel, ChannelProjectChange, ChannelProjectState, ProjectDirectoryPick } from "@openbot/contracts/ipc";
 import type { AgentService } from "../backend/agent-service";
 import type { ChannelStore } from "../backend/channel-store";
 import { runCauseEffect } from "../backend/effect-boundary";
@@ -24,13 +25,24 @@ export function createChannelProject({ service, userDataPath }: ChannelProjectDe
     return { project: project ? { path: project.path, found: await isDirectory(project.path) } : null };
   }
 
-  async function memberRoots(channel: Channel): Promise<string[]> {
-    const members = new Set(channel.members.map((member) => member.agentId));
+  async function agentRoots(agentIds: ReadonlySet<string> | null): Promise<string[]> {
     const workspaces = service
       .listAgents()
-      .filter((agent) => members.has(agent.id))
+      .filter((agent) => agentIds === null || agentIds.has(agent.id))
       .map((agent) => agent.workspacePath);
     return Promise.all([service.sharedRoot, ...workspaces].map(realFolder));
+  }
+
+  function memberRoots(channel: Channel): Promise<string[]> {
+    return agentRoots(new Set(channel.members.map((member) => member.agentId)));
+  }
+
+  async function inspect(picked: string): Promise<ProjectDirectoryPick> {
+    if (!(await isDirectory(picked))) return { outcome: "refused", path: picked, refusal: "missing" };
+    const path = await realFolder(picked);
+    if (await isProtectedFolder(path, await agentRoots(null), service.sharedRoot, userDataPath))
+      return { outcome: "refused", path, refusal: "protected" };
+    return { outcome: "picked", path, name: basename(path) };
   }
 
   async function setNow(channelId: string, picked: string): Promise<ChannelProjectChange> {
@@ -57,6 +69,7 @@ export function createChannelProject({ service, userDataPath }: ChannelProjectDe
   return {
     requireChannel,
     read: (channelId: string) => state(requireChannel(channelId)),
+    inspect,
     set: (channelId: string, picked: string) => oneAtATime(channelId, () => setNow(channelId, picked)),
     clear: (channelId: string) => oneAtATime(channelId, () => clearNow(channelId)),
   };

@@ -6,6 +6,7 @@ import { SidebarChatOrderSubmenu } from "./SidebarChatOrderSubmenu";
 import { SidebarEmptyState } from "./SidebarEmptyState";
 import { SidebarHiddenGroup } from "./SidebarHiddenGroup";
 import { SidebarPinnedGroup } from "./SidebarPinnedGroup";
+import { SidebarProjectsGroup } from "./SidebarProjectsGroup";
 import { SidebarSectionList } from "./SidebarSectionList";
 import { SidebarUnreadGroup, SidebarWaitingGroup } from "./SidebarWaitingGroup";
 import { SIDEBAR_NO_LIST_FILTER } from "./sidebar-list-filter";
@@ -21,6 +22,7 @@ export function SidebarNav() {
     layoutMutable,
     listFiltered,
     pending,
+    projectChannels,
     props,
     reorderAnnouncement,
     resolvedPinnedItems,
@@ -39,6 +41,7 @@ export function SidebarNav() {
     resolvedPinnedItems().length === 0 &&
     waitingChats().length === 0 &&
     unreadChats().length === 0 &&
+    projectChannels().length === 0 &&
     filteredChats().length === 0;
   return (
     <nav
@@ -75,6 +78,7 @@ export function SidebarNav() {
         <SidebarPinnedGroup />
         <SidebarWaitingGroup />
         <SidebarUnreadGroup />
+        <SidebarProjectsGroup />
         <SidebarSectionList />
         <SidebarHiddenGroup />
         <Show when={props.showingArchivedChannels}>

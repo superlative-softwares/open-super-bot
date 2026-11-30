@@ -2370,6 +2370,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         mockChannelProjectPaths.delete(channelId);
         return { outcome: "cleared", state: mockChannelProject(channelId) };
       },
+      pickProjectDirectory: async () => ({ outcome: "picked", path: "/mock/Projects/Store API", name: "Store API" }),
       readAgentInstructions: async (agentId) => mockAgentInstructions(agentId),
       saveAgentInstructions: async ({ agentId, text, expected }) => {
         const current = mockAgentInstructions(agentId);

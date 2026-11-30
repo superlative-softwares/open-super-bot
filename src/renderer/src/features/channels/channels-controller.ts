@@ -36,6 +36,7 @@ interface ChannelsState {
   error: string | null;
   errorReference: string | null;
   editing: "create" | "settings" | null;
+  createKind: "channel" | "project";
   archived: boolean;
   collapsed: boolean;
 }
@@ -115,6 +116,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
     error: null,
     errorReference: null,
     editing: null,
+    createKind: "channel",
     archived: false,
     collapsed: false,
   });
@@ -646,6 +648,14 @@ export function createChannelsController(env: ChannelsEnvironment) {
       state.page.messages = state.page.messages.filter((message) => message.id !== messageId);
     });
   }
+  function startCreate(kind: ChannelsState["createKind"]): void {
+    if (!supported()) return;
+    setState((state) => {
+      state.editing = "create";
+      state.createKind = kind;
+      state.error = null;
+    });
+  }
   return {
     state,
     port: env.port,
@@ -770,13 +780,8 @@ export function createChannelsController(env: ChannelsEnvironment) {
       setState((state) => {
         state.editing = null;
       }),
-    create: () => {
-      if (!supported()) return;
-      setState((state) => {
-        state.editing = "create";
-        state.error = null;
-      });
-    },
+    create: () => startCreate("channel"),
+    createProject: () => startCreate("project"),
     toggleArchived: () =>
       setState((state) => {
         Object.assign(state, { archived: !state.archived });

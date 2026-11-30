@@ -1,4 +1,4 @@
-import { Bot, Button, DropdownMenu, FolderPlus, Hash } from "@openbot/ui";
+import { Bot, Button, DropdownMenu, FolderOpen, FolderPlus, Hash } from "@openbot/ui";
 import { Show } from "solid-js";
 import { useText } from "../../text";
 import { SidebarFilterMenu } from "./SidebarFilterMenu";
@@ -24,7 +24,7 @@ export function SidebarSearch() {
         <span class="sidebar-search-placeholder">{t("common.search")}</span>
       </Button>
       <SidebarFilterMenu />
-      <Show when={props.createSupported !== false || props.onCreateChannel || layoutMutable()}>
+      <Show when={props.createSupported !== false || props.onCreateChannel || props.onCreateProject || layoutMutable()}>
         <DropdownMenu.Root placement="bottom-end" gutter={4}>
           <DropdownMenu.Trigger
             class="sidebar-icon-button sidebar-new-button no-drag"
@@ -46,6 +46,12 @@ export function SidebarSearch() {
                 <DropdownMenu.Item onSelectAfterClose={() => props.onCreateChannel?.()}>
                   <Hash aria-hidden="true" />
                   {t("sidebar.new.channel")}
+                </DropdownMenu.Item>
+              </Show>
+              <Show when={props.onCreateProject}>
+                <DropdownMenu.Item onSelectAfterClose={() => props.onCreateProject?.()}>
+                  <FolderOpen aria-hidden="true" />
+                  {t("sidebar.new.project")}
                 </DropdownMenu.Item>
               </Show>
               <Show when={layoutMutable()}>
