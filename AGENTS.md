@@ -13,6 +13,13 @@ This repository is **open-super-bot**, a fork of [nightly-labs/openbot](https://
   developer asks: the fork often merges `upstream/main`, and a rename makes each merge conflict.
 - Pull from `upstream` only (`git fetch upstream`, then `git merge upstream/main`). Do not push to
   `upstream` or open pull requests there. Work goes to `origin` (`superlative-softwares/open-super-bot`).
+- **No telemetry.** This fork sends no product analytics, no error reports and no account activity,
+  also in packaged builds. Decided by the developer on 2026-12-01. Each place that turned them on has
+  the comment `open-super-bot: no telemetry`. Only the local capture URL of development tests
+  (`OPENBOT_ANALYTICS_CAPTURE_URL`) turns analytics on. The web client, the website, mobile and the
+  servers send only from `openbot.run` or with the secrets of nightly-labs, so they stay off. After
+  each `upstream` merge, look for new uses of `@openpanel/`, `openPanelTransport` and
+  `ACCOUNT_ACTIVITY_PATH`, and turn them off too.
 
 ## Communication
 

@@ -1,5 +1,9 @@
 # Privacy
 
+> **open-super-bot:** this fork turns off product analytics, error reports and account activity
+> reports, also in packaged builds. The sections below describe upstream OpenBot. See
+> [AGENTS.md](AGENTS.md#this-fork-open-super-bot).
+
 OpenBot is local-first, but it is not offline-only. Agent workspaces, conversations, attachments,
 browser data, and team data stay on the computer that runs OpenBot. The one exception is the
 encrypted copy that the signed-in mobile app keeps of what it shows (see the mobile section below).

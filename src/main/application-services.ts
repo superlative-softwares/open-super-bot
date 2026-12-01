@@ -3351,7 +3351,8 @@ export async function createApplicationServices({
       : null;
   };
   const accountActivity = new HostAccountActivity({
-    analyticsOn: analyticsPreference.enabled,
+    // open-super-bot: no telemetry. Never report account activity to the OpenBot account service.
+    analyticsOn: false,
     resolveOwner: resolveHostOwner,
     memberAccountId: (memberId) => teamStore.getMemberAccountId(memberId),
     send: (accounts) =>
@@ -3771,7 +3772,8 @@ export async function createApplicationServices({
     throw new Error(`Unsupported analytics platform: ${analyticsPlatform}`);
   }
   performance.mark("openbot:services.remote-desktop");
-  const analyticsEnabled = (app.isPackaged && appVariant === "production") || analyticsCaptureUrl !== null;
+  // open-super-bot: no telemetry. Only the local capture URL of development tests turns analytics on.
+  const analyticsEnabled = analyticsCaptureUrl !== null;
   const analyticsInstallId = analyticsEnabled
     ? await Effect.runPromise(
         readAnalyticsInstallId(join(app.getPath("userData"), ANALYTICS_INSTALL_ID_FILE), Date.now()),
@@ -3869,7 +3871,6 @@ export async function createApplicationServices({
     path: analyticsPreferenceFile,
     account: centralAuth,
     setTrackingEnabled: (enabled) => {
-      accountActivity.setAnalyticsOn(enabled);
       analytics.setTrackingEnabled(enabled);
     },
     followed: (enabled) => {
