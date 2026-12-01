@@ -56,6 +56,9 @@ pelo TURN.
   (GitHub, npm, Cloudflare), sem proxy. O SSH do Mac do desenvolvedor chega na VM.
 - Portas em uso: nginx na 80, 443 e 8080 (os sites apontam para serviços parados e respondem 502),
   postfix na 25, agente Zabbix na 10050, PostgreSQL 16 só local e sem clientes.
+- Teste de portas do Mac até a VM (2026-12-01): um socket temporário na 8443 aceitou a conexão do
+  Mac. As portas TCP 3478, 5349 e 9999, sem nada ouvindo, responderam "connection refused", e não
+  timeout: a rede não as filtra. UDP não foi testado.
 - Certificado do nginx: autoassinado, para o nome e o IP da VM, válido até 2028.
 - Limpo em 2026-12-01: o Backstage foi parado e desligado no boot; os contêineres `cindy` e
   `pr-agent-gitlab-webhook`, as imagens e o cache de build foram apagados. Ficou o volume
@@ -72,8 +75,18 @@ pelo TURN.
 - O app usa duas pilhas de TLS: o `ws` do Node no processo principal, por exemplo na conexão do host
   ao Signal (`src/main/signal-ingress.ts:605`), e o `net.fetch` do Chromium
   (`src/main/account-service-access.ts:32`).
-- O Worker e o Signal usam os mesmos caminhos `/health/live` e `/v2/remote/*`
-  (`remote/api/src`, `docs/self-hosting.md:100`). Por isso eles não podem dividir uma porta.
+- Rotas públicas do Signal (`remote/api/src/app.ts:184-483`, caminhos em
+  `packages/contracts/src/signal-protocol/`): `/v1/signal` (WebSocket), `/health/live`,
+  `/health/ready`, `/health/turn`, `/internal/auth-events`, `/v1/webhooks/:routeId`,
+  `/v1/slack/events`, `/v1/github/events`, `/v1/watch/request`, `/v1/discord/api`,
+  `/v1/telegram/updates/:botId`, `/v1/telegram/files/:token`, `/v1/telegram/uploads/:token`. Os
+  caminhos `/v2/remote/*` em `remote/api/src/index.ts` são chamadas do Signal ao serviço de contas,
+  não rotas do Signal.
+- O serviço de contas também tem `/health/live` e `/health/ready` (`apps/auth-api/src/routes/health/`).
+  Nenhum outro caminho do Signal existe no serviço de contas: em `/v1/github/` ele só tem
+  `installation-tokens` e `public-repositories`.
+- O host mede a latência do Signal em `<origem do Signal>/health/ready`
+  (`src/main/host-signal-home.ts:65`) e só confere se a resposta é 2xx.
 - O Worker tem dois crons (`apps/auth-api/wrangler.jsonc`, `apps/auth-api/src/server/worker-handler.ts:127`):
   `*/1` verifica a entrada do Signal; `*/5` faz a limpeza diária, entrega os eventos de login ao
   Signal (`deliverRemoteAuthEvents`), limpa os sites e roda tarefas de servidores hospedados,
@@ -102,8 +115,13 @@ Todas tomadas em 2026-12-01.
   - o host no contêiner: `NODE_EXTRA_CA_CERTS` para o `ws` do Node, e o banco NSS do usuário do
     contêiner para o Chromium (no Linux, o Chromium não lê `/etc/ssl/certs`).
   - Entre os serviços da VM, usar `http://127.0.0.1` sempre que possível, sem TLS (etapas 2 e 3).
-- **D3. Um nome só, o nome interno da VM.** O Worker fica na 443 e o Signal na 8443 (ou outra porta
-  que a rede libere). Não dá para dividir por caminho (ver "No código"). URLs:
+- **D3. Um nome só, o nome interno da VM.** O Worker fica na 443 e o Signal na 8443. A 8443 passa do
+  Mac até a VM (teste em "A VM"); o desenvolvedor manteve a 8443 depois desse teste (2026-12-01).
+  Se uma rede de cliente bloquear a 8443, o Signal pode ficar na 443, separado por caminho: o nginx manda ao Signal `/v1/signal`, `/v1/webhooks/`,
+  `/v1/slack/events`, `/v1/github/events`, `/v1/watch/request`, `/v1/discord/api` e `/v1/telegram/`,
+  e todo o resto ao Worker, também `/health/*`. A medida de latência do host recebe então o
+  `/health/ready` do Worker, que também responde 2xx. O custo: depois de cada merge do upstream,
+  conferir se o Signal tem rotas novas. URLs com a 8443:
   - serviço de contas: `https://<vm>`;
   - Signal: `wss://<vm>:8443/v1/signal`;
   - TURN: `<vm>`, portas 3478 e 5349.
@@ -140,8 +158,9 @@ Todas tomadas em 2026-12-01.
 
 ## Etapa 0: autorização e preparação
 
-- Confirmar com quem administra a VM que ela pode rodar este projeto pessoal e abrir na rede interna
-  as portas 8443 TCP (Signal) e as do TURN (3478 TCP/UDP, 5349 TCP, UDP 16384-65535).
+- Confirmar com quem administra a VM que ela pode rodar este projeto pessoal e usar na rede interna
+  as portas 8443 TCP (Signal) e as do TURN (3478 TCP/UDP, 5349 TCP, UDP 16384-65535). Do Mac, as
+  portas TCP passam; UDP não foi testado.
 - Decidir o que fazer com os sites mortos do nginx (80, 443, 8080), com `/var/lib/hermes`, com
   `/var/lib/backstage` e com o volume `cindy_cindy-config`. Apagar só com a confirmação do
   desenvolvedor. O site da 443 dá lugar ao serviço de contas.
@@ -306,7 +325,6 @@ Todas tomadas em 2026-12-01.
   certificado autoassinado que já existe (2026-12-01).
 - **Dois nomes, `api.` e `signal.`** (D3): o desenvolvedor escolheu o nome interno que a VM já tem
   (2026-12-01).
-- **Um nome separado por caminho**: o Worker e o Signal usam os mesmos caminhos.
 - **Mudar o padrão na build do fork** (D4): toca a CSP, que é fronteira de segurança, e conflita nos
   merges do upstream.
 - **Imagem Docker do upstream primeiro** (D5): o desenvolvedor escolheu a build do fork na VM.
