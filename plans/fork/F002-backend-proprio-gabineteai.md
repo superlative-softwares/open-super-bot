@@ -1,6 +1,7 @@
 # Plano F002: Backend próprio na VM gabineteai
 
-> **Estado**: TODO. O desenvolvedor tomou as decisões D1 a D6 em 2026-12-01. Nenhuma etapa foi feita.
+> **Estado**: IN PROGRESS. O desenvolvedor tomou as decisões D1 a D6 em 2026-12-01. Etapa 1 feita em
+> 2026-12-01. Próxima: etapa 2.
 > **Planejado em**: commit `d1ffcab50` (`main`, 2026-12-01), escrito em 2026-12-01.
 > **Plano do fork**: não entra no índice `plans/README.md` do upstream. Índice: [README.md](README.md).
 
@@ -21,8 +22,8 @@
   arquivo SQLite local e R2 vira uma pasta local.
 - Um nome só: `<vm>`, o nome interno que a VM já tem no DNS e no certificado autoassinado. O nome
   real fica fora do repositório.
-- O **nginx** da VM recebe o HTTPS: a porta 443 vai para o workerd e a porta 8443 vai para o Signal.
-  O TURN não passa pelo nginx.
+- O **nginx** da VM recebe o HTTPS na porta 443 e separa por caminho: os caminhos do Signal vão para
+  o Signal, e o resto vai para o workerd. O TURN não passa pelo nginx.
 - O **cliente web** não precisa de build nova: o serviço de contas já serve `/app`
   (`apps/auth-api/src/routes/app.tsx`) na própria origem.
 - O **app desktop** aponta para o serviço com `OPENBOT_AUTH_API_URL` e `OPENBOT_REMOTE_SIGNAL_URL`.
@@ -33,8 +34,8 @@ navegador ──── https://<vm>/app ───────────┐
                                            │
 app desktop ── OPENBOT_AUTH_API_URL ───────┤
                                          nginx (TLS, certificado autoassinado)
-                                           ├── <vm>:443  → workerd  127.0.0.1:3100  (contas, /app)
-                                           └── <vm>:8443 → Signal   127.0.0.1:8081
+                                           ├── <vm>:443 /v1/signal e outros → Signal   127.0.0.1:8081
+                                           └── <vm>:443 o resto             → workerd  127.0.0.1:3100
 
 coturn   3478, 5349, UDP 16384-65535   direto, sem nginx
 host OpenBot (agentes)                 conecta ao Signal como cliente; não publica porta
@@ -58,8 +59,19 @@ pelo TURN.
   postfix na 25, agente Zabbix na 10050, PostgreSQL 16 só local e sem clientes.
 - Teste de portas do Mac até a VM (2026-12-01): um socket temporário na 8443 aceitou a conexão do
   Mac. As portas TCP 3478, 5349 e 9999, sem nada ouvindo, responderam "connection refused", e não
-  timeout: a rede não as filtra. UDP não foi testado.
-- Certificado do nginx: autoassinado, para o nome e o IP da VM, válido até 2028.
+  timeout. UDP não foi testado.
+- Mas a rede filtra o **TLS na 8443** (teste com o nginx da etapa 1, 2026-12-01): a conexão TCP abre e
+  HTTP puro recebe a resposta do nginx (400), mas o handshake TLS nunca termina. Na própria VM, o TLS
+  na 8443 funciona. Do Mac, o TLS funciona na 443 e na 8080. Abrir só a conexão TCP não prova que uma
+  porta passa: testar com o protocolo real.
+- Certificado do nginx (`/etc/nginx/ssl/hermes/`): autoassinado, RSA 2048, `CA:TRUE`, SAN com o
+  nome e o IP da VM, válido até 2028-11-02, **sem `extendedKeyUsage`**. O macOS o recusa como
+  certificado TLS mesmo quando confiável: `security verify-cert -p ssl` responde "Invalid Extended
+  Key Usage for policy" (2026-12-01). Um autoassinado com `extendedKeyUsage=serverAuth` e
+  `CA:FALSE` passa no mesmo teste.
+- Sites ativos do nginx: `hermes-ssl` (`default_server` da 443, `server_name _`),
+  `hermes-studio-hostname-443` (um subdomínio `studio.`), `backstage-ip-8080` (8080) e
+  `pr-agent-webhook` (`default_server` da 80). Todos apontam para serviços parados.
 - Limpo em 2026-12-01: o Backstage foi parado e desligado no boot; os contêineres `cindy` e
   `pr-agent-gitlab-webhook`, as imagens e o cache de build foram apagados. Ficou o volume
   `cindy_cindy-config` (895 MB). `/var/lib/hermes` (6,8 GB) e `/var/lib/backstage` (3,5 GB) ainda
@@ -108,23 +120,43 @@ Todas tomadas em 2026-12-01.
 
 - **D1. Serviço de contas na VM, no workerd, atrás do nginx.** Tudo fica na rede interna. Não é um
   modo de produção com suporte: nós mantemos o pacote, as migrações, os crons e o backup.
-- **D2. O certificado autoassinado atual.** Cada computador e cada processo que chama `<vm>` precisa
-  confiar nele:
+- **D2. Um certificado autoassinado.** O atual não serve no macOS (ver "A VM"). O OpenBot usa um
+  certificado próprio em `/etc/nginx/ssl/openbot/`: autoassinado, `CA:FALSE`,
+  `extendedKeyUsage=serverAuth`, **sem `keyUsage`**, SAN com o nome e o IP, 800 dias. O certificado
+  do Hermes não muda. Teste no Mac (2026-12-01), com o Electron 45.3.0 do repositório:
+  - com `keyUsage=digitalSignature,keyEncipherment`, o macOS e o `net.fetch` (Chromium) aceitam, mas
+    o `https` do Node no Electron recusa (`UNABLE_TO_VERIFY_LEAF_SIGNATURE`), também com
+    `NODE_EXTRA_CA_CERTS`: o OpenSSL não reconhece como autoassinado um certificado cujo `keyUsage`
+    não tem `keyCertSign`;
+  - sem `keyUsage`, o macOS e o Node do Electron com `NODE_EXTRA_CA_CERTS` aceitam;
+  - uma CA local com `nameConstraints` e um certificado de servidor: o macOS aceita, o Node do
+    Electron recusa.
+  - O Node do Electron lê `NODE_EXTRA_CA_CERTS`.
+  O primeiro certificado (2026-12-01, com `keyUsage`) foi trocado. O atual foi criado em 2026-12-01:
+  SHA-256 começa com `68:84:EF:ED`, vence em 2029-02-08. Para ler o fingerprint no Mac,
+  usar `openssl x509 -outform DER | shasum -a 256`: no OpenSSL 4.1, `-fingerprint` junto com `-ext`
+  imprime um valor errado.
+  Cada computador e cada processo que chama `<vm>` precisa confiar nele:
   - o Mac: Keychain, "Sempre confiar" (navegador e `net.fetch` do desktop);
   - o processo principal do desktop: `NODE_EXTRA_CA_CERTS` no lançador de D4;
   - o host no contêiner: `NODE_EXTRA_CA_CERTS` para o `ws` do Node, e o banco NSS do usuário do
     contêiner para o Chromium (no Linux, o Chromium não lê `/etc/ssl/certs`).
   - Entre os serviços da VM, usar `http://127.0.0.1` sempre que possível, sem TLS (etapas 2 e 3).
-- **D3. Um nome só, o nome interno da VM.** O Worker fica na 443 e o Signal na 8443. A 8443 passa do
-  Mac até a VM (teste em "A VM"); o desenvolvedor manteve a 8443 depois desse teste (2026-12-01).
-  Se uma rede de cliente bloquear a 8443, o Signal pode ficar na 443, separado por caminho: o nginx manda ao Signal `/v1/signal`, `/v1/webhooks/`,
-  `/v1/slack/events`, `/v1/github/events`, `/v1/watch/request`, `/v1/discord/api` e `/v1/telegram/`,
-  e todo o resto ao Worker, também `/health/*`. A medida de latência do host recebe então o
-  `/health/ready` do Worker, que também responde 2xx. O custo: depois de cada merge do upstream,
-  conferir se o Signal tem rotas novas. URLs com a 8443:
-  - serviço de contas: `https://<vm>`;
-  - Signal: `wss://<vm>:8443/v1/signal`;
-  - TURN: `<vm>`, portas 3478 e 5349.
+- **D3. Um nome só, o nome interno da VM, e só a porta 443.** O desenvolvedor escolheu a 443
+  separada por caminho em 2026-12-01, porque a rede filtra o TLS na 8443 (ver "A VM").
+  - O nginx manda ao Signal `/v1/signal`, `/v1/slack/events`, `/v1/github/events`,
+    `/v1/watch/request`, `/v1/discord/api`, `/health/turn`, `/v1/webhooks` e `/v1/telegram/`, e todo
+    o resto ao Worker, também `/health/live` e `/health/ready`.
+  - O host monta os caminhos do Signal a partir da origem da URL do Signal: `/v1/discord/api`
+    (`src/main/signal-ingress.ts:1035`), `/v1/webhooks` (`src/main/webhook-relay.ts:75`), os arquivos
+    do Telegram (`src/main/telegram-files.ts:24`) e `/health/ready` (`src/main/host-signal-home.ts:65`).
+    A medida de latência do host recebe o `/health/ready` do Worker, que também responde 2xx.
+  - O custo: depois de cada merge do upstream, conferir se o Signal tem rotas novas
+    (`remote/api/src/app.ts`, `packages/contracts/src/signal-protocol/`).
+  - URLs:
+    - serviço de contas: `https://<vm>`;
+    - Signal: `wss://<vm>/v1/signal`;
+    - TURN: `<vm>`, portas 3478 e 5349.
 - **D4. Um lançador** (script ou atalho) abre o app desktop com `OPENBOT_AUTH_API_URL`,
   `OPENBOT_REMOTE_SIGNAL_URL` e `NODE_EXTRA_CA_CERTS`. Não muda código nem a CSP.
 - **D5. O host é a build Linux do fork, feita na VM.** Não há o passo com a imagem do upstream.
@@ -159,8 +191,8 @@ Todas tomadas em 2026-12-01.
 ## Etapa 0: autorização e preparação
 
 - Confirmar com quem administra a VM que ela pode rodar este projeto pessoal e usar na rede interna
-  as portas 8443 TCP (Signal) e as do TURN (3478 TCP/UDP, 5349 TCP, UDP 16384-65535). Do Mac, as
-  portas TCP passam; UDP não foi testado.
+  as portas do TURN (3478 TCP/UDP, 5349 TCP, UDP 16384-65535). A rede pode filtrar o protocolo, e não
+  só a porta (ver o TLS na 8443 em "A VM"): testar o TURN com o protocolo real na etapa 3.
 - Decidir o que fazer com os sites mortos do nginx (80, 443, 8080), com `/var/lib/hermes`, com
   `/var/lib/backstage` e com o volume `cindy_cindy-config`. Apagar só com a confirmação do
   desenvolvedor. O site da 443 dá lugar ao serviço de contas.
@@ -172,29 +204,54 @@ Todas tomadas em 2026-12-01.
 
 ## Etapa 1: certificado e nginx
 
-- Conferir o certificado com `openssl x509 -noout -text`: o nome `<vm>` no Subject Alternative Name,
-  a validade e o uso da chave. O Chromium recusa um certificado sem o nome no SAN.
-- Marcar o certificado como confiável no Mac (Keychain, "Sempre confiar") e guardar uma cópia para
-  `NODE_EXTRA_CA_CERTS`.
-- No nginx:
-  - `<vm>:443` → `127.0.0.1:3100`, no lugar do site morto;
-  - `<vm>:8443` com TLS → `127.0.0.1:8081`, com WebSocket, e os ajustes de
-    [remote/README.md](../../remote/README.md#production-requirements) (`worker_rlimit_nofile`,
-    `reuseport`);
+- Um script na VM (`~/openbot-f002/install-nginx.sh`, fora do repositório), que o desenvolvedor roda
+  com `sudo`, cria o certificado de D2 se ele não existe, instala o site `openbot` do nginx, roda
+  `nginx -t` (e desliga o site se o teste falha) e recarrega o nginx. Os sites antigos não mudam.
+- Marcar o certificado como confiável no Mac:
+  `security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db <crt>`.
+  Não usar `-s <nome>`: com ele, o macOS aceita (`security verify-cert`), mas o Chromium do Electron
+  recusa com `ERR_CERT_AUTHORITY_INVALID` (teste no navegador embutido do app Claude, 2026-12-01).
+  Provável causa: o verificador do Chromium no macOS ignora uma confiança limitada a um nome
+  (`kSecTrustSettingsPolicyString`); não li o código do Chromium para confirmar. Sem `-s`, o risco
+  continua pequeno: o certificado é `CA:FALSE` e só tem o nome e o IP da VM.
+- Guardar uma cópia do certificado para `NODE_EXTRA_CA_CERTS` (etapa 5).
+- No nginx, o site `openbot`, só na 443, com `server_name <vm>`: ele recebe o nome da VM, e o
+  `hermes-ssl` continua `default_server`.
+  - Uma `location` com expressão regular para os caminhos do Signal de D3 → `127.0.0.1:8081`, com
+    WebSocket e `proxy_read_timeout 1h`. Os ajustes `worker_rlimit_nofile` e `reuseport` de
+    [remote/README.md](../../remote/README.md#production-requirements) são para milhares de
+    conexões; para um usuário, os 768 do nginx bastam;
+  - `location /` → `127.0.0.1:3100`;
+  - `CF-Connecting-IP` e `X-Forwarded-For` com `$remote_addr`: o serviço de contas lê o IP do
+    cliente em `CF-Connecting-IP` e, sem ele, usa `127.0.0.1`
+    (`apps/auth-api/src/server/source-ip.ts:2`); o Signal lê `X-Forwarded-For`;
   - uma `location` exata para o caminho do webhook de email de D6, que responde 403 e não repassa ao
     workerd. Escolher um caminho que o Worker não usa (não `/v1/`, `/v2/`, `/api/`, `/app`,
     `/health/`, `/.well-known/`);
   - se o desenvolvedor quiser a camada extra de D6: lista de IPs ou basic auth só em `/app` e
     `/api/browser/*`.
-- Pronto quando o navegador do Mac abre `https://<vm>` e `https://<vm>:8443` sem aviso de
-  certificado (os serviços ainda podem responder 502).
+- A separação por caminho foi testada na VM, sem `sudo`, com uma cópia do site em portas altas e
+  dois servidores falsos (2026-12-01): cada caminho do Signal chegou ao Signal; `/v1/signalx`,
+  `/v1/github/installation-tokens`, `/health/ready`, `/health/live`, `/v2/remote/host-wake` e `/app`
+  chegaram ao Worker; `/openbot-email-blocked` respondeu 403.
+- Do Mac, pelo nginx instalado, com dois servidores falsos nas portas 8081 e 3100 e o `curl` com
+  `CURL_SSL_BACKEND=secure-transport` (usa o Keychain) (2026-12-01): `/`, `/app`, `/health/ready` e
+  `/v1/github/installation-tokens` chegaram ao Worker; `/v1/signal`, `/v1/webhooks/abc`,
+  `/v1/telegram/files/x`, `/health/turn` e `/v1/github/events` chegaram ao Signal; o 403 funcionou.
+  O `curl` padrão da Apple usa o LibreSSL, que não lê o Keychain.
+- Pronto quando o navegador do Mac abre `https://<vm>` sem aviso de certificado (os serviços ainda
+  podem responder 502).
+- **Feito em 2026-12-01.** Com o certificado atual confiável no Keychain (só ele, sem `-s`), um
+  Electron 45.3.0 novo recebeu 502 do nginx em `https://<vm>/health/live` pelo `net.fetch` e pelo
+  `https` do Node com `NODE_EXTRA_CA_CERTS`. A 8443 não está mais aberta. Os sites antigos do nginx
+  continuam como estavam. Não testei o Safari nem o Chrome do desenvolvedor.
 
 ## Etapa 2: serviço de contas no workerd
 
 - Gerar o par de chaves dos tickets e os segredos (passo 1 de `docs/self-hosting.md`).
 - Fazer a build (`vite build` em `apps/auth-api`) com a configuração da VM:
   - rota para `<vm>`; `HOSTED_SERVERS_ENABLED=false`; `REMOTE_TICKET_KEY_ID`;
-  - `REMOTE_SIGNAL_URL=wss://<vm>:8443/v1/signal`;
+  - `REMOTE_SIGNAL_URL=wss://<vm>/v1/signal`;
   - `REMOTE_AUTH_WEBHOOK_URL=http://127.0.0.1:8081/internal/auth-events`, direto ao Signal, sem TLS;
   - os segredos `STORE_REVIEW_EMAIL` e `STORE_REVIEW_CODE`, e
     `EMAIL_DELIVERY_WEBHOOK_URL=https://<vm>/<caminho do 403>` (D6), sem `EMAIL_SMTP_*`.
@@ -220,9 +277,10 @@ Todas tomadas em 2026-12-01.
     contêiner é o da VM;
   - `TURN_DOMAIN=<vm>`; o coturn usa o certificado autoassinado na porta 5349;
   - Slack, GitHub, Discord e Telegram ficam vazios.
-- Pronto quando `https://<vm>:8443/health/ready` responde 200 pelo nginx (o Signal serve esse
-  caminho também na porta 8081, `remote/api/src/app.ts:185`) e o webhook de eventos de login chega
-  do workerd ao Signal.
+- Pronto quando `https://<vm>/health/turn` responde pelo nginx (o caminho vai ao Signal),
+  `http://127.0.0.1:8081/health/ready` responde 200 na VM (`remote/api/src/app.ts:185`), o webhook
+  de eventos de login chega do workerd ao Signal, e uma alocação TURN funciona do Mac em 3478 (UDP e
+  TCP) e em 5349 (TLS).
 
 ## Etapa 4: host OpenBot na VM, com a build do fork
 
@@ -231,7 +289,7 @@ Todas tomadas em 2026-12-01.
 - `bun install --frozen-lockfile` e `bun run dist:linux`. Copiar o AppImage para
   `docker/OpenBot.AppImage` e rodar `docker build -f docker/Dockerfile docker`.
 - Rodar o contêiner com `OPENBOT_AUTH_API_URL=https://<vm>`,
-  `OPENBOT_REMOTE_SIGNAL_URL=wss://<vm>:8443/v1/signal`, `NODE_EXTRA_CA_CERTS` com o certificado, o
+  `OPENBOT_REMOTE_SIGNAL_URL=wss://<vm>/v1/signal`, `NODE_EXTRA_CA_CERTS` com o certificado, o
   certificado no banco NSS do usuário do contêiner (D2), volume de dados em `/var/lib`, perfil seccomp
   de [docs/docker.md](../../docs/docker.md) e `network_mode: host`, para os clientes da rede interna
   acharem o caminho direto.
@@ -263,8 +321,9 @@ Todas tomadas em 2026-12-01.
 
 - Backup do estado do serviço de contas (D1 e R2) e do volume do host.
 - Depois de cada merge do upstream: nova build do Worker com as migrações D1, rebuild do Signal,
-  atualização do host e do desktop, na mesma versão.
-- O certificado vence em 2028: trocar antes, em todos os lugares de D2.
+  atualização do host e do desktop, na mesma versão. Conferir se o Signal tem rotas novas e, se
+  tiver, pô-las na `location` do Signal no nginx (D3).
+- O certificado de D2 vence 800 dias depois de criado: trocar antes, em todos os lugares de D2.
 - Lembrar que o app sem as variáveis volta para o `openbot.run` e envia o token da sessão para lá.
 
 ## Testes e verificações
@@ -297,10 +356,13 @@ Todas tomadas em 2026-12-01.
   outra regra de protocolo no arquivo); não testei.
 - Se o workerd confia no certificado autoassinado. Se não, o webhook de email falha com
   `email_delivery_unknown` (D6).
-- Se o processo principal do Electron lê `NODE_EXTRA_CA_CERTS`, no Mac e no contêiner.
+- Se o processo principal do Electron lê `NODE_EXTRA_CA_CERTS` no contêiner Linux. No Mac, lê
+  (Electron 45.3.0, D2).
+- Por que o navegador embutido do app Claude recusa o certificado (`ERR_CERT_AUTHORITY_INVALID`)
+  enquanto o `net.fetch` de um Electron novo aceita. Talvez um cache ou uma configuração própria
+  daquele app.
 - Como pôr o certificado no banco NSS do contêiner do host, e se o `openbot-container` mantém esse
   banco entre reinícios.
-- Se o certificado tem o nome no SAN e um uso de chave que o Chromium e o Node aceitam.
 - Se `bun run dist:linux` roda na VM (4 CPUs, 15 GiB, downloads de runtime) e cabe nos 13 GB de
   `/var/lib` junto com as imagens Docker.
 - Se o código fixo e o webhook com 403 funcionam de ponta a ponta no workerd. Li o código
@@ -325,6 +387,9 @@ Todas tomadas em 2026-12-01.
   certificado autoassinado que já existe (2026-12-01).
 - **Dois nomes, `api.` e `signal.`** (D3): o desenvolvedor escolheu o nome interno que a VM já tem
   (2026-12-01).
+- **Signal na 8443** (D3): a rede filtra o TLS nessa porta (2026-12-01).
+- **Signal na 8080** (D3): o TLS passa do Mac, mas a porta é do site morto do Backstage, e nada
+  garante que outra rede não a filtre como filtra a 8443.
 - **Mudar o padrão na build do fork** (D4): toca a CSP, que é fronteira de segurança, e conflita nos
   merges do upstream.
 - **Imagem Docker do upstream primeiro** (D5): o desenvolvedor escolheu a build do fork na VM.
