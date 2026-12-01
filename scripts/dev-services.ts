@@ -206,6 +206,7 @@ const DEVELOPMENT_OPTIONS = [
   "--slack",
   "--tunnel",
   "--foreground",
+  "--seed",
 ] as const;
 const TEST_ACCOUNT_API_URL = "https://openbot-auth-api-test.internal9671.workers.dev";
 
@@ -218,6 +219,7 @@ export interface DevelopmentInvocation {
   slack: boolean;
   tunnel: boolean;
   foreground: boolean;
+  seed: boolean;
 }
 
 export function parseDevelopmentTarget(args: string[]): DevelopmentInvocation {
@@ -244,6 +246,7 @@ export function parseDevelopmentTarget(args: string[]): DevelopmentInvocation {
     slack: args.includes("--slack"),
     tunnel: args.includes("--tunnel"),
     foreground: args.includes("--foreground"),
+    seed: args.includes("--seed"),
   };
 }
 
@@ -270,7 +273,7 @@ function prepareVoiceRuntime(): void {
 }
 
 async function main(): Promise<void> {
-  const { target, dryRun, force, shared, hostingTest, slack, tunnel, foreground } = parseDevelopmentTarget(
+  const { target, dryRun, force, shared, hostingTest, slack, tunnel, foreground, seed } = parseDevelopmentTarget(
     process.argv.slice(2),
   );
   if (!dryRun && prepareDevelopmentEnvironment() === "created") {
@@ -341,8 +344,16 @@ async function main(): Promise<void> {
       : null;
 
   try {
-    const seed = developmentProfileToSeed(specs);
-    if (seed) seedDevelopmentProfile(seed.profile, seed.env);
+    const newProfile = developmentProfileToSeed(specs);
+    const seedAgain =
+      "To start it with the showcase data, quit the app and run `bun run dev:reset`, then `bun run dev --seed`.";
+    if (newProfile && seed) {
+      seedDevelopmentProfile(newProfile.profile, newProfile.env);
+    } else if (newProfile) {
+      logger.info(`The new development profile ${newProfile.profile} opens empty. ${seedAgain}`);
+    } else if (seed && services.includes("app")) {
+      logger.info(`The development profile exists, so --seed does not change it. ${seedAgain}`);
+    }
 
     await runDevelopmentServices(specs, stack);
   } catch (error) {

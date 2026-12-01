@@ -27,7 +27,8 @@ from a `snapshot` before you record. Include the reverse action when the
 change adds one. Keep the video under 60 s.
 
 Do not show secrets, real user data, or a real account. A new worktree
-profile already has showcase data; use it. Do not run `dev:seed` for a demo.
+profile from `bun run dev:bootstrap` already has showcase data; use it. Otherwise start a new
+profile with `bun run dev --seed`. Do not run `dev:seed` for a demo.
 
 ## Step 2 — Record
 

@@ -70,8 +70,8 @@ Rules:
   supervisor prints, or poll `bun run dev:status` until the service is
   live. Use the ports that the stack reports, never a fixed port.
 - Do not pass `--shared`, so that the test does not change the shared
-  `OpenBot Dev` profile. A new profile gets the showcase data of
-  `bun run dev:seed`.
+  `OpenBot Dev` profile. A new profile opens empty; pass `--seed` to
+  give it the showcase data of `bun run dev:seed`.
 - Do not run `dev:reset`, or `dev:seed` without `--dry-run`, on a profile
   that you did not create. Ask first.
 
