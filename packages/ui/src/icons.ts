@@ -72,6 +72,7 @@ export { default as Film } from "lucide-solid/icons/film";
 export { default as Filter } from "lucide-solid/icons/filter";
 export { default as FlaskConical } from "lucide-solid/icons/flask-conical";
 export { default as Folder } from "lucide-solid/icons/folder";
+export { default as FolderGit2 } from "lucide-solid/icons/folder-git-2";
 export { default as FolderInput } from "lucide-solid/icons/folder-input";
 export { default as FolderOpen } from "lucide-solid/icons/folder-open";
 export { default as FolderPlus } from "lucide-solid/icons/folder-plus";

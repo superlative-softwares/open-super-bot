@@ -2,6 +2,7 @@ import { useText } from "@openbot/ui/text";
 import { Loading, Match, Show, Switch } from "solid-js";
 import { AgentUsagePanel, CrmPage, LibraryPanel, WorkflowsPage } from "../../lazy-views";
 import { SkillsMarketplace } from "../../WorkspaceOverlays";
+import { ProjectsPanel } from "../projects/ProjectsPanel";
 import { SchedulePanel } from "../schedule/SchedulePanel";
 import { useServers } from "../servers/servers-context";
 import { UsageMachine } from "../usage/UsageMachine";
@@ -67,6 +68,9 @@ export function WindowPageView() {
                 <Loading>
                   <CrmPage serverId={serverId()} />
                 </Loading>
+              </Match>
+              <Match when={usage.state.view === "projects"}>
+                <ProjectsPanel />
               </Match>
             </Switch>
           )}

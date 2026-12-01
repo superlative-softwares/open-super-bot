@@ -17,6 +17,7 @@ export type WindowPage =
   | "usage"
   | "library"
   | "crm"
+  | "projects"
   | "marketplace"
   | "settings"
   | "server-settings"
@@ -230,6 +231,11 @@ const context = createSimpleContext({
         leavePricing();
         const serverId = activeServerId();
         if (serverId) usage.openCrm(serverId, source, connectors);
+      },
+      openProjects(source: HTMLElement | null) {
+        leavePricing();
+        const serverId = activeServerId();
+        if (serverId) usage.openProjects(serverId, source);
       },
       openSettings(source: HTMLElement | null) {
         leavePricing();

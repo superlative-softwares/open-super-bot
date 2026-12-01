@@ -11,9 +11,11 @@ import { appPort } from "../../app-port";
 import { useLayout } from "../../layout";
 import { WorkflowsPage } from "../../lazy-views";
 import { usePlatform } from "../../platform";
+import { useChannels } from "../channels/channels-context";
 import { useCreditModels } from "../credits/credits-context";
 import { useCustomAgents } from "../custom-agents/custom-agents-context";
 import { serverHasStorage } from "../files/storage-usage";
+import { projectsPageShown } from "../projects/projects-access";
 import { createCreditAgentsRail } from "../servers/credit-agents-rail";
 import { openCreditPrices } from "../servers/credit-prices";
 import { useServerActions } from "../servers/server-actions";
@@ -39,6 +41,7 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
   const windowPage = useWindowPage();
   const { openAppSettings, setSkillsMarketplaceOpen, setPendingPluginSlug, setPendingPluginConnect } = useSettings();
   const usage = useUsage();
+  const channels = useChannels();
   const creditModels = useCreditModels();
   const updates = useUpdates();
   const layout = useLayout();
@@ -127,6 +130,7 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
         setSkillsMarketplaceOpen(true);
       }}
       onAgents={() => windowPage.showAgents()}
+      onProjects={projectsPageShown(channels, activeServer()) ? windowPage.openProjects : undefined}
       onWorkflows={() => windowPage.openWorkflows(null)}
       onPreloadWorkflows={() => void WorkflowsPage.preload()}
       onSchedule={windowPage.openSchedule}

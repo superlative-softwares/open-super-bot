@@ -80,6 +80,16 @@ export const messages = {
   "channel.create.directoryFailed": "Não foi possível abrir o diretório.",
   "channel.create.projectFailed":
     "{name} foi criado sem o diretório. Escolha o diretório nas configurações do projeto.",
+  "channel.projects.title": "Projetos",
+  "channel.projects.new": "Novo projeto",
+  "channel.projects.loading": "Carregando os projetos",
+  "channel.projects.emptyTitle": "Nenhum projeto",
+  "channel.projects.emptyDescription":
+    "Um projeto é um diretório, normalmente um repositório git, e os agentes que trabalham nele.",
+  "channel.projects.open": "Abrir",
+  "channel.projects.openLabel": "Abrir {name}",
+  "channel.projects.noAgents": "Nenhum agente",
+  "channel.projects.working": { one: "{count} tarefa em andamento", other: "{count} tarefas em andamento" },
   "channel.form.name": "Nome do canal",
   "channel.form.nameShort": "Nome",
   "channel.form.namePlaceholder": "Ex.: Projeto Falcon",

@@ -6,7 +6,7 @@ import { desktopCrmHost } from "../crm/crm-port";
 import { serverCanAdminister } from "../servers/server-capabilities";
 import { useServers } from "../servers/servers-context";
 
-type HostPaneView = "usage" | "schedule" | "tasks" | "workflows" | "library" | "crm";
+type HostPaneView = "usage" | "schedule" | "tasks" | "workflows" | "library" | "crm" | "projects";
 
 const context = createSimpleContext({
   name: "UsageProvider",
@@ -70,6 +70,10 @@ const context = createSimpleContext({
       open("crm", serverId, source);
     }
 
+    function openProjects(serverId: string, source: HTMLElement | null) {
+      open("projects", serverId, source);
+    }
+
     let previousServer = untrack(activeServerId);
     createEffect(activeServerId, (serverId) => {
       if (serverId !== previousServer && untrack(() => state.serverId))
@@ -100,6 +104,7 @@ const context = createSimpleContext({
       takeWorkflowRequest: () => setWorkflowRequest(undefined),
       openLibrary,
       openCrm,
+      openProjects,
       crmEnabled: crm.enabled,
       crmConnectorsRequest,
       takeCrmConnectorsRequest: () => setCrmConnectorsRequest(undefined),

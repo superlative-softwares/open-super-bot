@@ -1,0 +1,9 @@
+@media (min-width: 721px) {
+  .app-frame-edge[data-window-page-kind="titled"] > .window-page > .projects-page {
+    background: transparent;
+  }
+
+  .app-frame-edge[data-window-page-kind="titled"] > .window-page > .projects-page > .projects-page-body {
+    pointer-events: auto;
+  }
+}

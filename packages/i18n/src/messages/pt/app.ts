@@ -50,6 +50,7 @@ export const messages = {
   "app.rail.label": "Páginas",
   "app.rail.website": "Site do OpenBot",
   "app.rail.agents": "Agentes",
+  "app.rail.projects": "Projetos",
   "app.rail.schedule": "Agenda",
   "app.rail.tasks": "Tópicos",
   "app.rail.workflows": "Fluxos de trabalho",

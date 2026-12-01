@@ -26,6 +26,7 @@ import { WorkspaceDirectConversation } from "./features/conversation/WorkspaceDi
 import { useCustomAgentUsagePolling } from "./features/custom-agents/custom-agent-usage-polling";
 import { serverHasStorage } from "./features/files/storage-usage";
 import { WorkspaceServerOnboarding } from "./features/onboarding/WorkspaceServerOnboarding";
+import { projectsPageShown } from "./features/projects/projects-access";
 import { useRemoteDesktop } from "./features/remote-desktop/remote-desktop-context";
 import { createRoutineTimezonePrompt, desktopRoutineZoneTargets } from "./features/schedule/routine-timezone-prompt";
 import { createHostedUpsellOffline } from "./features/servers/hosted-server-upsell-controller";
@@ -143,6 +144,13 @@ export function WorkspaceShell(props: {
       if (usage.crmEnabled() === false) return true;
       return !!server?.compatibility?.hostAppVersion && !serverCanAdminister(server, CRM_CAPABILITY);
     },
+    (unsupported) => {
+      if (unsupported) usage.closeUsage();
+    },
+  );
+  createEffect(
+    () =>
+      usage.state.serverId !== null && usage.state.view === "projects" && !projectsPageShown(channels, activeServer()),
     (unsupported) => {
       if (unsupported) usage.closeUsage();
     },

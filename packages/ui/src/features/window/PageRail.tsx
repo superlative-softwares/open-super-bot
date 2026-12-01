@@ -13,6 +13,7 @@ import {
   Ellipsis,
   Eye,
   EyeOff,
+  FolderGit2,
   GalleryVerticalEnd,
   ListChecks,
   MotionTooltip,
@@ -443,6 +444,7 @@ function MediaCreditsButton(props: { row: MediaCreditsRailRow; onOpen: (button: 
 
 export type PageRailPage =
   | "agents"
+  | "projects"
   | "workflows"
   | "tasks"
   | "schedule"
@@ -455,6 +457,7 @@ export type PageRailPage =
   | "settings";
 
 export const PAGE_RAIL_PINNABLE_PAGES = [
+  "projects",
   "workflows",
   "tasks",
   "schedule",
@@ -478,6 +481,7 @@ export interface PageRailProps {
   mediaCredits?: readonly MediaCreditsRailRow[] | undefined;
   onMediaCredits?: ((provider: MediaCreditsRailRow["provider"]) => void) | undefined;
   onAgents: () => void;
+  onProjects?: ((button: HTMLElement) => void) | undefined;
   onWorkflows?: (() => void) | undefined;
   onPreloadWorkflows?: (() => void) | undefined;
   onTasks?: ((button: HTMLElement) => void) | undefined;
@@ -697,7 +701,10 @@ export function PageRail(props: PageRailProps) {
   });
   const pages = createMemo((): RailPage[] => {
     const list: RailPage[] = [];
-    const { onWorkflows, onTasks, onSchedule } = props;
+    const { onProjects, onWorkflows, onTasks, onSchedule } = props;
+    if (onProjects) {
+      list.push({ id: "projects", label: t("app.rail.projects"), icon: FolderGit2, open: onProjects });
+    }
     if (onWorkflows) {
       list.push({
         id: "workflows",

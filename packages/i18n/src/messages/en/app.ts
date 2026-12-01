@@ -49,6 +49,7 @@ export const messages = defineMessages("app", {
   "app.rail.label": "Pages",
   "app.rail.website": "OpenBot website",
   "app.rail.agents": "Agents",
+  "app.rail.projects": "Projects",
   "app.rail.schedule": "Schedule",
   "app.rail.tasks": "Threads",
   "app.rail.workflows": "Workflows",

@@ -119,6 +119,8 @@
     "./features/referral/ReferralPanel": "./src/features/referral/ReferralPanel.tsx",
     "./features/referral/referral-store": "./src/features/referral/referral-store.ts",
     "./features/referral/referral.css": "./src/features/referral/referral.css",
+    "./features/projects/ProjectsPage": "./src/features/projects/ProjectsPage.tsx",
+    "./features/projects/projects.css": "./src/features/projects/projects.css",
     "./features/channels/ChannelActivityIndicator": "./src/features/channels/ChannelActivityIndicator.tsx",
     "./features/channels/ChannelAvatar": "./src/features/channels/ChannelAvatar.tsx",
     "./features/channels/ChannelContextActions": "./src/features/channels/ChannelContextActions.tsx",

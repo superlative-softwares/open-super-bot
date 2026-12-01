@@ -249,6 +249,13 @@ projetos veio antes dos tópicos. O painel completo de projetos continua na etap
   essa segunda chamada falhar, o projeto fica sem diretório e um aviso manda escolher o diretório
   nas configurações.
 - Só no computador que roda os agentes (D4): o grupo e o item aparecem só no servidor local.
+- **Página "Projetos"** (2026-12-01): item "Projetos" no trilho de páginas, logo abaixo de Agentes,
+  fixado por padrão. A página (`packages/ui/src/features/projects/ProjectsPage.tsx`, ligada em
+  `src/renderer/src/features/projects/ProjectsPanel.tsx`) lista os canais com `project`, em ordem de
+  nome: diretório, agentes, última atividade e tarefas em andamento. "Abrir" vai para o chat do
+  projeto; "Novo projeto" abre o mesmo diálogo do "+". Sem projetos, mostra o estado vazio. Também
+  só no servidor local. O painel da etapa 4 (tópicos de todos os projetos) cresce a partir dela.
+  Story: `src/renderer/stories/Projects.stories.tsx`.
 
 ## Etapa 2: tópicos
 
