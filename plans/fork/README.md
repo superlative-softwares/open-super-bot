@@ -6,5 +6,6 @@ não ponha os planos do fork nele, para o merge do upstream não dar conflito.
 | Plano | Título | Estado |
 |-------|--------|--------|
 | [F001](F001-projetos-equipes-topicos.md) | Projetos, equipes e tópicos | IN PROGRESS |
+| [F002](F002-backend-proprio-gabineteai.md) | Backend próprio na VM gabineteai | TODO |
 
 Estados: `TODO`, `IN PROGRESS`, `DONE`, `BLOCKED: <motivo>`, `REJECTED: <motivo>`.
